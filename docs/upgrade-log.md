@@ -2,7 +2,7 @@
 
 - 목적: 목표 판으로 올리며 바꾼 것 · 막힌 곳 · 해결을 남긴다
 - 작성일: 2026-12-14
-- 상태: 진행 중 — 단계 1(새 환경과 의존성) · 단계 2(코드 호환 이관) 기록 끝. 단계 3 이후는 `docs/ROADMAP.md`의 단계 순서를 따른다
+- 상태: 진행 중 — 단계 1(새 환경과 의존성) · 단계 2(코드 호환 이관) · 단계 3(DB 이관) 기록 끝. 단계 4 이후는 `docs/ROADMAP.md`의 단계 순서를 따른다
 
 ## 목표 판
 | 구성 | 올리기 전 | 목표 |
@@ -132,6 +132,43 @@
 - `check_ids --strict` 위반 0 · `check_test_standard` 위반 0 · `check_map` 오류 0 · 경고 3(FRONT)
 - 이 결과는 **빈 DB에 초기 데이터를 적재한 경우**다. 기존 DB(복사본)의 이관은 단계 3에서 확인한다
 - 중간 점검(복사본에 `migrate`만 먼저 실행): 오류 없이 끝남. 스냅샷 비교에서 페이지 해시 · 본문 해시 불일치 0, 건수 불일치는 권한 · 콘텐츠 타입 · 마이그레이션 이력 3개 테이블(새 판이 행을 더 만든 것)뿐이었다. 옛 검색어 테이블 2개는 `wagtailsearchpromotions` 쪽으로 옮겨졌는지 단계 3에서 확인한다
+
+## 단계 3 결과 — 기존 데이터 이관
+
+작업은 전부 기준점 DB의 **복사본**에서 했다. 원본 `bakerydemodb`의 SHA-256 앞 20자리 `2094e8e19ca80b66aefa`는 처음부터 끝까지 같다.
+
+### 새 마이그레이션 (D3b, 기존 파일은 수정하지 않고 새 파일만 추가)
+| 파일 | 내용 | 데이터 손실 가능성 |
+|---|---|---|
+| `base/0007_alter_formfield_choices_and_more.py` | `makemigrations`가 낸 `AlterField` 4개(formfield의 choices · default_value 도움말, formpage의 from · to 주소 검증기) | 없음(메타데이터 변경. SQLite가 테이블을 다시 만들 때 행은 복사됨. 건수 비교로 확인) |
+| `blog/0004_alter_blogpagetag_tag.py` | `AlterField` 1개(`blogpagetag.tag`의 `related_name`) | 없음(같은 이유, 태그 연결 12건 확인) |
+| `base/0008_copy_search_queries.py` | **직접 작성한 데이터 마이그레이션**: `wagtailsearch`의 `Query` · `QueryDailyHits`를 `wagtailsearchpromotions`로 같은 pk로 복사. `run_before`로 Wagtail의 삭제 마이그레이션(`wagtailsearch.0008`)보다 먼저 실행된다. 되돌리기는 no-op | 이 파일이 **없으면 검색어 기록이 사라진다**(아래) |
+
+### 발견한 위험: 검색어 기록 소실
+Wagtail 6.0이 `wagtailsearchpromotions.0004_copy_queries`를 **아무 일도 하지 않게 바꿨다**(주석: Wagtail 5를 거친 프로젝트는 이미 복사했다고 가정). 2.16에서 한 번에 올리면 이 가정이 깨져 `wagtailsearch.0008`이 옛 테이블을 지우며 검색어 3건 · 일별 조회수 3건이 사라진다. 처음 `migrate`한 복사본에서 실제로 3 → 0이 되는 것을 확인했고, `base/0008`을 추가한 뒤 `chocolate · london · circus`와 조회수 3건이 그대로 옮겨졌다. 이것이 공식 문서가 권하는 「한 릴리스씩 올리기」를 한 번에 건너뛸 때의 위험이 실제로 나타난 사례다(로드맵 결정 D2).
+
+### 확인 결과
+| 항목 | 결과 |
+|---|---|
+| 복사본 `migrate` | 오류 없이 끝남 |
+| `db_snapshot.py compare` | 기준 테이블 77개 · **불일치 0** · 참고 16(새 테이블 · 사라진 빈 테이블 · 프레임워크 테이블 행 증가) |
+| 페이지 · 이미지 | 31 · 37 그대로(페이지 목록 해시 · 본문 해시 28개 모두 일치) |
+| 검색어 | 3건 · 조회수 3건 값까지 같음 |
+| StreamField 본문 열 | 6개 모델 모두 `json_valid` 100%. SQLite에서 JSON 열도 `TEXT`라 DB 열 정의는 그대로, 값은 같은 JSON |
+| `pragma integrity_check` · `foreign_key_check` | `ok` · 위반 없음 |
+| `makemigrations --check` | 변경 없음 |
+| 빈 DB에서 전체 체인 | 테스트 DB 생성 성공(92개 테스트가 실행됨) |
+| 원본 `bakerydemodb` | 변경 없음 |
+
+### 같은 데이터 위에서 옛 사이트와 새 사이트를 직접 비교
+기준점 태그의 옛 코드(옛 환경, Python 3.10 · Wagtail 2.16)와 지금 코드(새 환경)를 **같은 기준점 DB 복사본**에 각각 붙여 같은 URL을 요청했다. 응답은 정규화(무작위 이미지 접미사 · 아래 마크업 변화 제거) 후 비교했다.
+- `/api/v2/pages/`(목록 2쪽 · 빵 · 블로그 · 지점 · 홈 · 일반 · 갤러리 · 정렬) · `/api/v2/images/`(2쪽) · `/api/v2/documents/`: **항목 이름 · 값이 바이트 단위로 같음**
+- 화면 `/` · `/blog/` · `/locations/` · `/gallery/` · `/contact-us/` · `/sitemap.xml` · `/search/?q=london` · `/blog/?tag=bread`: 같음
+- 다른 것: `/api/v2/pages/?search=bread` · `/search/?q=bread`의 「Bagel」 한 건(옛 엔진 버그, 위 「기능 보존 선행 작업」 참고)
+- 판올림이 바꾸는 마크업(기능 동일): 블록 div에 `w-block-…` 클래스가 하나 더 붙음, 이메일 입력에 `maxlength="320"`, 텍스트 영역에 `aria-describedby`, 이미지 파일명의 무작위 접미사
+
+### 도구 변경
+`tools/db_snapshot.py`의 비교 규칙에 「올린 판이 일부러 바꾸는 것」(프레임워크 테이블의 행 증가, 검색어 테이블의 이름 이동)을 상수로 명시했다. 규칙을 넣지 않은 옛 DB 그대로 비교하면 검색어 이동 2건이 불일치로 잡힌다(음성 확인).
 
 ## 막힌 곳과 해결
 - 단계 1에서 풀리지 않는 막힘은 없었다. 앱이 뜨지 않는 것은 단계 2가 풀 대상이다.

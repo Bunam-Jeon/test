@@ -14,6 +14,9 @@
 비교 규칙
   - 기준에 있던 테이블은 행 수가 같아야 한다. 올린 판이 새로 만든 테이블은 「참고」로만 알린다
   - 기준에 있던 테이블이 사라지면 「사라짐」으로 알린다(올린 판이 일부러 없앤 것인지 사람이 판단)
+  - 올린 판이 **일부러** 바꾸는 것은 아래 상수로 정한다(근거는 docs/upgrade-log.md)
+    · FRAMEWORK_TABLES: 새 앱 · 모델이 행을 더 만든다(권한 · 콘텐츠 타입 · 마이그레이션 이력). 행 수가 줄지만 않으면 「참고」
+    · RENAMED_TABLES: Wagtail이 모델을 다른 앱으로 옮겼다(검색어). 새 이름의 행 수가 기준과 같아야 한다
   - pages · bodies 해시가 다르면 불일치다
 끝 코드: 0 같음, 1 불일치, 2 사용 오류
 """
@@ -27,6 +30,11 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", line_buffering=True)
 
 PROJECT_PREFIXES = ("base_", "blog_", "breads_", "locations_")
+FRAMEWORK_TABLES = {"auth_permission", "django_content_type", "django_migrations"}
+RENAMED_TABLES = {
+    "wagtailsearch_query": "wagtailsearchpromotions_query",
+    "wagtailsearch_querydailyhits": "wagtailsearchpromotions_querydailyhits",
+}
 
 
 def connect(path):
@@ -92,11 +100,20 @@ def cmd_compare(base_json, db):
     now = snapshot(db)
     bad, info = [], []
     for t, n in base["tables"].items():
-        if t not in now["tables"]:
+        if t in RENAMED_TABLES:
+            new = RENAMED_TABLES[t]
+            got = now["tables"].get(new)
+            if got != n:
+                bad.append(f"[불일치·건수] {t} → {new}: 기준 {n} → 지금 {got}")
+            else:
+                info.append(f"[허용·이름 이동] {t} → {new}: {n}행 그대로")
+        elif t not in now["tables"]:
             info.append(f"[사라짐] 테이블 {t} (기준 {n}행) — 올린 판이 없앤 것인지 확인")
+        elif t in FRAMEWORK_TABLES and now["tables"][t] >= n:
+            info.append(f"[허용·프레임워크] {t}: 기준 {n} → 지금 {now['tables'][t]}")
         elif now["tables"][t] != n:
             bad.append(f"[불일치·건수] {t}: 기준 {n} → 지금 {now['tables'][t]}")
-    for t in sorted(set(now["tables"]) - set(base["tables"])):
+    for t in sorted(set(now["tables"]) - set(base["tables"]) - set(RENAMED_TABLES.values())):
         info.append(f"[참고] 새 테이블 {t} ({now['tables'][t]}행)")
     if base["pages"] != now["pages"]:
         bad.append("[불일치·페이지] wagtailcore_page의 (id · 제목 · 슬러그 · 공개 여부) 해시가 다르다")

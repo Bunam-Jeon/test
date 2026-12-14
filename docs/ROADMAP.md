@@ -417,6 +417,9 @@
 | 2026-12-14 | 2-G (D5) | `wagtailfontawesome` 제거 → 같은 CSS · 글꼴을 `bakerydemo/static/wagtailfontawesome/`로 복사, `includes/head.html`이 그 파일을 직접 링크, `INSTALLED_APPS`·requirements에서 삭제 | 1.1.4가 8.1에서 `pkg_resources`와 `wagtail.core.hooks` 때문에 import 불가(실행 확인) | 템플릿 · 정적 파일 → 전체 | check 통과 | 화면 동일성은 단계 5 확인. 관리자 블록 아이콘(`fa-…`)은 8.1에서 다를 수 있음(미확인) |
 | 2026-12-14 | 4(선행) | `bakerydemo/base/fixtures/bakerydemo.json`: 모델 이름 6줄 · 권한 6행 · 페이지 31행에 `locale` · `translation_key` | 새 판의 모델 변경(5.0 · 4.0 · 2.11~). 사용자 승인(4절 예외) | 초기 데이터 · 전체 | 적재 성공(252개), 테스트 41개가 시작 | 값은 그대로 |
 | 2026-12-14 | 4(선행) | 테스트 기대값: 검색 3곳(`Bagel` 제거) · `test_form` 1곳(`json.loads` 제거) | 옛 엔진의 id 충돌 버그 · `form_data` 타입 변경. 사용자 승인. 근거는 upgrade-log.md | 전체 | **92 통과 · 0 실패 · 0 미실행** | 6-2 분류 「테스트가 틀림」 |
+| 2026-12-14 | 3 | 새 마이그레이션 `base/0007` · `blog/0004`(AlterField 5개, `makemigrations` 생성) | 새 판이 요구하는 메타데이터 변경(D3b) | 마이그레이션 → 전체 | 복사본 migrate 성공 · 스냅샷 불일치 0 | 데이터 손실 연산 없음 |
+| 2026-12-14 | 3 | 새 마이그레이션 `base/0008_copy_search_queries`(직접 작성, `run_before` = `wagtailsearch.0008`) | Wagtail 6.0이 검색어 복사를 no-op로 바꿔 3 → 0 소실 확인 | 마이그레이션 → 전체 | 검색어 3 · 조회수 3 보존, 92 통과 | 6-2 분류 「새 판이 옛 데이터를 이어주지 않음」 |
+| 2026-12-14 | 3 | `tools/db_snapshot.py`: 허용 변화(프레임워크 테이블 · 검색어 이름 이동) 상수 | 새 판이 일부러 바꾸는 것을 불일치로 세지 않기 위함 | 도구 | 옛 DB 그대로 비교 시 불일치 2(음성 확인), 이관본은 0 | |
 
 ### 10-2. 실패 케이스 기록 (6-2)
 
@@ -487,6 +490,28 @@ Git diff 요약:   (기준 stage-1) bakerydemo/**/*.py · settings · requiremen
                  makemigrations --check가 새로 보고하는 변경(단계 3 입력): base 0007(formfield choices · default_value, formpage 주소 2개) · blog 0004(blogpagetag.tag). StreamField 변경은 목록에 없음(8.1이 JSONField 변환을 따로 요구하는지 단계 3에서 확인)
                  production.py의 elasticsearch5 백엔드는 6.0에서 제거됨(설정 파일에만 있고 테스트 · 개발 환경과 무관, 이번 범위 밖이라 그대로 두고 보고)
 다음 단계 제안:  리뷰 → 커밋 S2 → push(사용자 요청) → 단계 3
+```
+
+#### 단계 3 실행 기록
+
+```
+단계 3 — DB · 마이그레이션 이관      시작일: 2026-12-14   종료일: 2026-12-14
+선행 조건 확인:  [x] 단계 2 리뷰 통과 · 커밋 S2 [x] 기준 DB 복사본 · 스냅샷 [x] D3(새 마이그레이션 생성) 승인(사용자 일괄 위임: 권장안으로 승인)
+영향 분석:       마이그레이션 · 의존성 변경 = 전체 테스트
+한 일:           복사본에서 migrate · 스냅샷 비교 → 검색어 소실 발견 → base/0008 추가 · makemigrations로 base/0007 · blog/0004 생성 · 옛 코드와 새 코드를 같은 DB에 붙여 응답 비교
+테스트 현황:     전체 92개 통과 · 실패 0 · 미실행 0
+검사 3종:        check_ids --strict 위반 0 / check_test_standard 위반 0 / check_map 오류 0 · 경고 3(FRONT)
+Git diff 요약:   마이그레이션 새 파일 3개 · tools/db_snapshot.py · docs. 기존 마이그레이션 · tests/ 추가 변경 0
+완료 조건:       ① 스냅샷 비교 불일치 0 [충족] 기준 테이블 77 · 불일치 0 · 페이지 31 · 이미지 37 · 검색어 3
+                 ② 빈 DB에서 migrate [충족] 테스트 DB 생성 · 92 통과
+                 ③ makemigrations --check 변경 없음 [충족] "No changes detected"
+                 ④ 기존 마이그레이션은 2-B 외 변경 0 [충족] git diff stage-2 -- 기존 파일 비어 있음(새 파일 3개만 추가)
+                 ⑤ 원본 bakerydemodb 불변 [충족] SHA-256 앞 20자리 2094e8e19ca80b66aefa 그대로
+                 ⑥ 손실 가능 연산의 근거 [충족] AlterField만 있음. 검색어는 0008로 보존(upgrade-log 단계 3 결과)
+기능 보존:       실데이터 비교: API 12종 · 주요 화면 동일. 검색 bread의 Bagel 1건만 다름(옛 엔진 버그, 승인된 기대값 수정)
+남은 위험:       ① 위 검사 ② 누락 · 미분류 0, 미측정 F-FRONT-001~003 · 관리 화면 ③ 의심 동작 S-01~05 · S-10 코드 그대로 ④ 승인 대기 없음
+                 원본 bakerydemodb에는 아직 migrate를 하지 않았다(복사본에서만 검증). 원본 DB를 새 판으로 옮길지는 사용자 결정
+다음 단계 제안:  리뷰 → 커밋 S3 → 단계 4(남은 실패 정리, 이미 92 통과) → 단계 5
 ```
 
 ### 10-4. 리뷰 누적 기록 (단계 리뷰가 끝날 때마다 아래에 **덧붙인다**. 지우거나 고치지 않는다)
