@@ -408,6 +408,13 @@
 |---|---|---|---|---|---|---|
 | 2026-12-14 | 선행 | `tests/helpers/compat.py`: `Query`를 새 경로 우선으로 가져오기 | Wagtail 5.0이 `Query`를 `search_promotions`로 옮기고 6.0이 옛 위치를 제거(2-2) | 테스트 공통부품 → 전체 | 92 통과 · 0 실패 · 0 미실행 | 고정 단계(올리기 전)에서 한 변경 |
 | 2026-12-14 | 1 | `requirements/base.txt`: Django `>=6.0,<6.1`, wagtail `>=8.1,<8.2` | 목표 판(D6) | 의존성 → 전체 | 설치 성공 · `pip check` 통과 · 앱 시작 실패(`modeladmin`) → 0 통과 · 0 실패 · **92 미실행** | 코드 변경 없음 |
+| 2026-12-14 | 2-A | `wagtail.core.*` → `wagtail.*` 10개 파일(settings `INSTALLED_APPS` 포함) | 3.0 이름 변경, 5.0 제거. `'wagtail.core'` 문자열은 실행으로 확인 | 전역(설정 · 라우팅 포함) → 전체 | 앱이 modeladmin 다음 단계까지 진행 | 기계적 치환 |
+| 2026-12-14 | 2-B | 마이그레이션 8개: `wagtail.core.` → `wagtail.` (import 줄 + 필드 정의 식 안의 모듈 경로) | D3a. 식 안의 경로도 바뀌어야 해서 사용자에게 물어 「경로 이름만 치환」 승인 | 마이그레이션 → 전체 | 치환을 되돌려 원본과 대조: 8개 파일 모두 동일 | 필드 · 인자 · 의존성 · 연산 변경 0 |
+| 2026-12-14 | 2-C | `edit_handlers` → `wagtail.admin.panels`, `StreamFieldPanel`·`ImageChooserPanel`·`SnippetChooserPanel` 20곳 → `FieldPanel`(4개 모델 파일) | 5.0~ 제거(8.1에서 이름 부재 확인) | 모델 단위 → 전체 | (아래 2-F 이후 함께 측정) | 29곳 중 위 3종 20곳이 `FieldPanel`로, 나머지는 그대로 |
+| 2026-12-14 | 2-D | `search/views.py`: `Query` import → `wagtail.contrib.search_promotions.models` | 5.0 이동 | U-SEARCH → 전체 | — | 데이터 이관은 단계 3 |
+| 2026-12-14 | 2-E | `settings/base.py`: `USE_L10N` 제거 · `dev.py`/`production.py`: `BASE_URL` → `WAGTAILADMIN_BASE_URL` · `requirements`: django-debug-toolbar `>=6,<7` | Django 5.0 `USE_L10N` 제거 · Wagtail 이름 변경(W003) · 디버그 툴바 3.8.1이 Django 6에서 `get_storage_class` ImportError(실행 확인) | 설정 → 전체 | `manage.py check` 0건 | |
+| 2026-12-14 | 2-F | `wagtail-modeladmin>=2.5,<3` 추가, `INSTALLED_APPS`·`wagtail_hooks.py`의 `wagtail.contrib.modeladmin` → `wagtail_modeladmin` | D4 | U-ADMIN-HOOKS(미측정) → 전체 | check 통과 | 관리 화면은 자동 테스트가 못 잼(단계 5 사람 확인) |
+| 2026-12-14 | 2-G (D5) | `wagtailfontawesome` 제거 → 같은 CSS · 글꼴을 `bakerydemo/static/wagtailfontawesome/`로 복사, `includes/head.html`이 그 파일을 직접 링크, `INSTALLED_APPS`·requirements에서 삭제 | 1.1.4가 8.1에서 `pkg_resources`와 `wagtail.core.hooks` 때문에 import 불가(실행 확인) | 템플릿 · 정적 파일 → 전체 | check 통과 | 화면 동일성은 단계 5 확인. 관리자 블록 아이콘(`fa-…`)은 8.1에서 다를 수 있음(미확인) |
 
 ### 10-2. 실패 케이스 기록 (6-2)
 
@@ -450,6 +457,30 @@ Git diff 요약:   (기준 baseline-b0) requirements/base.txt 2줄 + docs(upgrad
 남은 위험:       ① 검사 3종 위 줄 ② 누락·미분류 0, 미측정 F-FRONT-001~003 ③ 의심 동작(S-01~S-05 · S-10) 그대로 고정 ④ 승인 대기: D5(아이콘 패키지)
                  새 사실: Wagtail 8.1이 modelsearch(검색 분리로 보이는 새 의존성)를 끌어옴 → 단계 2에서 wagtail.search 사용처 확인 필요
 다음 단계 제안:  리뷰 → 단계 1 커밋 S1 → 단계 2 진입
+```
+
+#### 단계 2 실행 기록
+
+```
+단계 2 — 코드 호환 이관              시작일: 2026-12-14   종료일: 2026-12-14
+선행 조건 확인:  [x] 단계 1 리뷰 통과 · 커밋 S1 = 723e1cb(리뷰 기록 7c371de) [x] D3 · D4 승인(D3은 식 안 경로 치환까지 사용자 확인)
+영향 분석:       impact.py --base stage-1 → 설정 · 마이그레이션 · 의존성 · 초기 데이터 적재 명령 포함 = 전체 테스트
+한 일:           2-A 이름 변경 · 2-B 마이그레이션 경로 · 2-C 패널 · 2-D Query · 2-E 설정 · 2-F modeladmin 대체 · 2-G 아이콘 패키지 대체(D5)
+테스트 현황:     전체 92개 중 통과 45 · 실패 6 · 미실행 41 (manage.py test tests: "Ran 51 … errors=14". 14건 = 클래스 setUpClass 오류 8 + 테스트 본문 오류 6. setUpClass가 실패한 클래스의 41개는 시작하지 못해 미실행. 통과 45 = 51 − 6)
+실패 목록:       원인 하나: load_initial_data의 fixture가 옛 모델 라벨 wagtailsearch.query를 씀 → DeserializationError "Invalid model identifier: wagtailsearch.query" (Query가 wagtailsearchpromotions로 이동). SeedCase를 쓰는 클래스 8개가 setUpClass에서, DATA 6개 테스트가 본문에서 실패
+검사 3종:        check_ids --strict: 위반 0 / check_test_standard: 위반 0 / check_map: 오류 0 · 경고 3(FRONT) · 미분류 0
+Git diff 요약:   (기준 stage-1) bakerydemo/**/*.py · settings · requirements · head.html · static/wagtailfontawesome(신규) · docs. tests/ docs/features.md docs/test-map.md docs/FEATURE_CHECKLIST.md 변경 0
+완료 조건:       ① manage.py check 문제 0건 [충족] "System check identified no issues"
+                 ② 테스트가 오류 없이 시작 [충족] import · 마이그레이션 오류 0. 테스트 DB 생성됨
+                 ③ 남은 실패 기능 ID별 기록 [충족] 위 실패 목록(원인 1개, 영향: SeedCase 기반 전체 + F-DATA)
+                 ④ 테스트 · 명세 변경 0 [충족] git diff stage-1 -- tests/ docs/features.md docs/test-map.md docs/FEATURE_CHECKLIST.md 비어 있음
+                 ⑤ 마이그레이션은 경로 치환 외 변경 0 [충족] 치환을 되돌려 원본과 대조해 8개 모두 동일
+                 ⑥ 미분류 0 [충족] check_map 오류 0 · 미분류 0
+기능 보존:       확인 못 함(시드 데이터를 못 불러 대부분의 테스트가 아직 돌지 못한다). 단계 3~4에서 확인
+남은 위험:       ① 검사 3종 위 줄 ② 누락 · 미분류 0, 미측정 F-FRONT-001~003 · 관리 화면(U-ADMIN-HOOKS) ③ 의심 동작 S-01~05 · S-10 코드 그대로 ④ 승인 대기 없음(D5는 이 단계에서 결정함, 위 10-1)
+                 makemigrations --check가 새로 보고하는 변경(단계 3 입력): base 0007(formfield choices · default_value, formpage 주소 2개) · blog 0004(blogpagetag.tag). StreamField 변경은 목록에 없음(8.1이 JSONField 변환을 따로 요구하는지 단계 3에서 확인)
+                 production.py의 elasticsearch5 백엔드는 6.0에서 제거됨(설정 파일에만 있고 테스트 · 개발 환경과 무관, 이번 범위 밖이라 그대로 두고 보고)
+다음 단계 제안:  리뷰 → 커밋 S2 → push(사용자 요청) → 단계 3
 ```
 
 ### 10-4. 리뷰 누적 기록 (단계 리뷰가 끝날 때마다 아래에 **덧붙인다**. 지우거나 고치지 않는다)
@@ -509,7 +540,7 @@ Git diff 요약:   (기준 baseline-b0) requirements/base.txt 2줄 + docs(upgrad
 | D2 | 한 번에 올리기를 시도하고, 막히면 9절대로 판을 나눈다 | 사용자(권장안) | 2026-12-14 | 트리거는 9절 |
 | D3 | 마이그레이션: (a) 기존 8개 파일은 **import 줄만** 수정 (b) StreamField JSON 변환은 **새 파일**로 생성. 기존 파일의 필드 · 의존성 · 연산 변경 금지 | 사용자(권장안) | 2026-12-14 | 단계 2 · 3에서만 적용. 승인 범위를 넘는 변경이 필요하면 멈추고 다시 묻는다 |
 | D4 | `modeladmin`은 `wagtail-modeladmin` 패키지를 추가해 대체 | 사용자(권장안) | 2026-12-14 | 단계 2-F |
-| D5 | 아이콘 패키지 처리는 **실제 결과를 보고 정한다** | 사용자(권장안) | 2026-12-14 | 단계 1 결과: 설치 · import 성공(1.1.4). 템플릿에서의 동작은 단계 2에서 확인한 뒤 유지 · 대체 결정 — **계속 보류** |
+| D5 | 아이콘 패키지 처리는 **실제 결과를 보고 정한다** | 사용자(권장안) | 2026-12-14 | **결정함(단계 2)**: `wagtailfontawesome` 1.1.4는 8.1에서 import 불가(`pkg_resources` · `wagtail.core.hooks`)라 제거하고, 같은 Font Awesome 4.7 CSS · 글꼴을 `bakerydemo/static/wagtailfontawesome/`에 복사해 `head.html`이 직접 링크 |
 | D6 | Django **6.0** | 사용자(권장안) | 2026-12-14 | 6.1과의 차이는 확인하지 못했다(부록 A) |
 | D7 | 프로젝트용 `review-stage` 스킬을 만들고 사용자 스킬 `review-diff`는 건드리지 않는다 | 사용자(권장안) | 2026-12-14 | 만들었음 |
 | D8 | jQuery · bootstrap JS 교체는 이번 범위 밖(후속 작업) | 사용자(권장안) | 2026-12-14 | |

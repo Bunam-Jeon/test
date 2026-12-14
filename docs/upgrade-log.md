@@ -2,7 +2,7 @@
 
 - 목적: 목표 판으로 올리며 바꾼 것 · 막힌 곳 · 해결을 남긴다
 - 작성일: 2026-12-14
-- 상태: 진행 중 — 단계 1(새 환경과 의존성) 기록 끝. 단계 2 이후는 `docs/ROADMAP.md`의 단계 순서를 따른다
+- 상태: 진행 중 — 단계 1(새 환경과 의존성) · 단계 2(코드 호환 이관) 기록 끝. 단계 3 이후는 `docs/ROADMAP.md`의 단계 순서를 따른다
 
 ## 목표 판
 | 구성 | 올리기 전 | 목표 |
@@ -74,6 +74,39 @@
 | django-debug-toolbar 3.8.1 | 설치 성공(메타데이터상 호환). Django 6에서의 실행은 단계 2에서 확인 |
 | taggit · modelcluster · Pillow 등 최소 판 | 충돌 없이 최신(6.1.0 · 6.5.1 · 13.0.0)이 설치됨 |
 | 새로 알게 된 것 | `modelsearch`가 새 의존성으로 들어옴(검색 분리 가능성). `wagtail.search`는 import됨 |
+
+## 단계 2 결과 — 앱이 뜬다
+
+### requirements 변경 (단계 1 이후)
+| 패키지 | 전 | 후 | 이유 |
+|---|---|---|---|
+| `wagtail-modeladmin` | (없음) | `>=2.5,<3` (설치 2.5.0) | D4. `wagtail.contrib.modeladmin`이 6.0에서 제거 |
+| `django-debug-toolbar` | `>=3.2,<4` (3.8.1) | `>=6,<7` (6.3.0) | 3.8.1이 Django 6에 없는 `get_storage_class`를 import해 앱이 뜨지 않음 |
+| `wagtailfontawesome` | `>=1.1.3,<1.2` (1.1.4) | 제거 | 8.1에서 import 불가(아래 막힌 곳). 같은 CSS · 글꼴을 `bakerydemo/static/wagtailfontawesome/`로 복사(D5) |
+
+### 코드 변경(전부 기계적)
+- `wagtail.core.{blocks,fields,models,urls}` → `wagtail.…`(앱 코드 10개 파일, `INSTALLED_APPS`의 `'wagtail.core'` → `'wagtail'` 포함)
+- 마이그레이션 8개: `wagtail.core.` → `wagtail.` 경로 치환만(D3a, 식 안의 경로 포함은 사용자 승인). 치환을 되돌려 원본과 비교해 8개 모두 동일 확인
+- 패널: `edit_handlers` → `wagtail.admin.panels`, `StreamFieldPanel`·`ImageChooserPanel`·`SnippetChooserPanel` 20곳 → `FieldPanel`. `PageChooserPanel`·`MultiFieldPanel`·`FieldRowPanel`·`InlinePanel`은 8.1에도 있어 그대로
+- `search/views.py`: `Query` → `wagtail.contrib.search_promotions.models`
+- 설정: `USE_L10N` 삭제, `BASE_URL` → `WAGTAILADMIN_BASE_URL`(dev · production), `wagtail_modeladmin` 앱
+- `base/wagtail_hooks.py`: `wagtail_modeladmin.options`
+- `includes/head.html`: `{% fontawesome_css %}` → 복사한 CSS 직접 링크
+
+### 막힌 곳과 해결
+| 막힌 곳 | 원인 | 해결 |
+|---|---|---|
+| 마이그레이션이 import 줄만이 아니라 식 안에도 `wagtail.core.`를 씀 | 생성된 마이그레이션이 모듈 경로를 식에 직접 씀 | 사용자에게 물어 「경로 이름만 치환」 승인(D3 범위 확인) |
+| `ImportError: get_storage_class` | 디버그 툴바 3.8.1 | 6.3.0으로 올림 |
+| `ModuleNotFoundError: pkg_resources` (그다음 `wagtail.core.hooks`도 없음) | `wagtailfontawesome` 1.1.4가 8.1과 맞지 않음 | 패키지 제거, CSS · 글꼴 복사(D5 결정) |
+| `wagtailadmin.W003` 경고 | `BASE_URL` 이름 변경 | `WAGTAILADMIN_BASE_URL`로 이름 변경 |
+
+### 결과
+- `manage.py check`: 「System check identified no issues」
+- `manage.py test tests`: Ran 51 · errors 14 → 통과 45 · 실패 6 · 미실행 41. 원인은 하나: `load_initial_data`의 fixture가 옛 라벨 `wagtailsearch.query`를 써서 `DeserializationError`(`Query`가 `wagtailsearchpromotions`로 이동). 단계 3~4에서 다룬다
+- `makemigrations --check --dry-run`(파일은 만들지 않음): base 0007(formfield choices · default_value, formpage from/to_address), blog 0004(blogpagetag.tag)를 새로 요구. 단계 3의 입력
+- 새 사실: Wagtail 8.1은 StreamField를 JSON으로만 저장한다는 문서와 달리, `makemigrations`가 StreamField 변경을 목록에 올리지 않았다. 단계 3에서 실제 DB 이관으로 확인
+- 범위 밖이라 그대로 둔 것: `settings/production.py`의 `elasticsearch5` 검색 백엔드(6.0에서 제거됨)
 
 ## 막힌 곳과 해결
 - 단계 1에서 풀리지 않는 막힘은 없었다. 앱이 뜨지 않는 것은 단계 2가 풀 대상이다.
