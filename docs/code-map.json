@@ -1,0 +1,135 @@
+{
+  "version": 1,
+  "updated": "2026-12-14",
+  "about": "기능 - 코드 매핑의 원본(기계가 읽는다). 설계와 갱신 규칙은 docs/CODE_MAP.md. 기능 - 테스트 매핑은 docs/test-map.md가 원본이다.",
+  "ignore": [
+    {"files": ["docs/**", "*.md", "LICENSE", ".claude/**", "CLAUDE.md"], "reason": "문서 · 하네스 설정. 사이트 동작에 쓰이지 않는다"},
+    {"files": ["Dockerfile", "docker-compose.yml", "docker-entrypoint.sh", ".dockerignore", ".gitpod.*", ".travis.yml", "Procfile", "Vagrantfile", "vagrant/**", "app.json", "stellar.yaml", "runtime.txt"], "reason": "배포 · 개발 환경 파일. 테스트가 쓰지 않는다(이번 범위에서 수정하지 않는다)"},
+    {"files": [".gitignore", ".gitattributes", "setup.cfg"], "reason": "git · 코드 스타일 설정. 동작에 영향 없다"},
+    {"files": ["bakerydemo/**/__init__.py"], "reason": "패키지 표식(내용이 비어 있다). 코드를 넣게 되면 이 줄을 빼고 단위에 더한다"},
+    {"files": ["bakerydemo/wsgi.py", "bakerydemo/media/.gitignore", "bakerydemo/settings/*.example", "bakerydemo/settings/local.py.*"], "reason": "배포 진입점 · 예시 파일. 테스트 실행에 쓰이지 않는다"}
+  ],
+  "check_only": [
+    {"files": ["docs/features.md", "docs/glossary.md", "docs/test-map.md"], "run": ["ids", "map"], "reason": "기능 · 테스트 ID 표가 바뀌었다. ID 검사와 매핑 검사를 돌린다"},
+    {"files": ["docs/code-map.json"], "run": ["map"], "reason": "코드 매핑이 바뀌었다. 매핑 검사를 돌린다"},
+    {"files": ["tools/**"], "run": ["ids", "standard", "map"], "reason": "검사 도구가 바뀌었다. 세 검사를 모두 돌린다"}
+  ],
+  "global": [
+    {"files": ["bakerydemo/settings/**", "bakerydemo/urls.py", "manage.py"], "reason": "설정 · 주소 라우팅은 모든 화면과 API에 영향을 준다"},
+    {"files": ["requirements.txt", "requirements/**"], "reason": "의존성은 모든 기능에 영향을 준다"},
+    {"files": ["**/migrations/**"], "reason": "DB 구조는 모든 기능에 영향을 준다"},
+    {"files": ["bakerydemo/base/fixtures/**", "bakerydemo/base/management/**"], "reason": "초기 데이터와 적재 명령은 SeedCase를 쓰는 모든 테스트가 쓴다"},
+    {"files": ["tests/__init__.py", "tests/env.py", "tests/fixtures.py", "tests/factories.py", "tests/helpers/**"], "reason": "테스트 공통 부품은 모든 테스트가 쓴다"}
+  ],
+  "test_files": ["tests/test_*.py"],
+  "units": [
+    {
+      "id": "U-LAYOUT", "name": "공통 화면 틀 (기반 템플릿 · 메뉴 · 머리말 · 알림)", "kind": "shared",
+      "files": [
+        "bakerydemo/templates/base.html", "bakerydemo/templates/includes/head.html", "bakerydemo/templates/includes/header.html",
+        "bakerydemo/templates/includes/messages.html", "bakerydemo/templates/tags/top_menu.html",
+        "bakerydemo/templates/tags/top_menu_children.html", "bakerydemo/templates/tags/breadcrumbs.html",
+        "bakerydemo/templates/tags/sidebar_menu.html", "bakerydemo/templates/tags/table_of_contents_menu.html",
+        "bakerydemo/base/templatetags/navigation_tags.py"
+      ],
+      "features": ["F-HOME-*", "F-BREADS-*", "F-BLOG-*", "F-LOCATIONS-*", "F-GALLERY-*", "F-FORM-*", "F-SEARCH-*"],
+      "via": "모든 화면 템플릿이 base.html을 상속하거나 메뉴 태그를 쓴다"
+    },
+    {
+      "id": "U-FOOTER", "name": "푸터", "kind": "shared",
+      "files": ["bakerydemo/templates/includes/footer.html", "bakerydemo/templates/base/include/footer_text.html"],
+      "features": ["F-HOME-009"],
+      "via": "base.html이 푸터를 포함한다. 푸터 문구는 FooterText가 낸다"
+    },
+    {
+      "id": "U-PAGE-HEADERS", "name": "페이지 머리 (히어로 · 제목 · 목록 머리)", "kind": "shared",
+      "files": ["bakerydemo/templates/base/include/header-hero.html", "bakerydemo/templates/base/include/header.html", "bakerydemo/templates/base/include/header-index.html"],
+      "features": ["F-HOME-*", "F-BLOG-*", "F-GALLERY-*", "F-FORM-*"],
+      "via": "일반 · 블로그 · 갤러리 · 폼 화면이 포함한다"
+    },
+    {
+      "id": "U-BLOCKS", "name": "본문 조각 (StreamField 블록과 그 템플릿)", "kind": "shared",
+      "files": ["bakerydemo/base/blocks.py", "bakerydemo/templates/blocks/**"],
+      "features": ["F-HOME-*", "F-BREADS-*", "F-BLOG-*"],
+      "via": "일반 페이지 · 빵 · 블로그 글의 본문을 이 블록들이 그린다"
+    },
+    {
+      "id": "U-BASE-MODELS", "name": "공통 모델 (홈 · 일반 · 갤러리 · 폼 · 저자 · 푸터)", "kind": "direct",
+      "files": ["bakerydemo/base/models.py"],
+      "features": ["F-HOME-*", "F-GALLERY-*", "F-FORM-*", "F-BLOG-*", "F-SEARCH-*", "F-API-*", "F-DATA-*"],
+      "via": "홈은 빵 · 블로그 · 지점을 모아 보이고, 저자는 블로그가 쓰고, 모든 페이지 모델이 검색 · API로 나간다"
+    },
+    {
+      "id": "U-HOME-TEMPLATES", "name": "홈 · 일반 페이지 템플릿", "kind": "direct",
+      "files": ["bakerydemo/templates/base/home_page.html", "bakerydemo/templates/base/standard_page.html"],
+      "features": ["F-HOME-*"],
+      "via": ""
+    },
+    {
+      "id": "U-ERROR-TEMPLATES", "name": "오류 화면 (404 · 500)", "kind": "direct",
+      "files": ["bakerydemo/templates/404.html", "bakerydemo/templates/500.html"],
+      "features": ["F-HOME-011", "F-SEARCH-006", "F-LOCATIONS-004"],
+      "via": "404는 HOME-011이 직접 본다. 500은 서버 오류를 고정한 케이스(S-02 · S-05)가 거친다"
+    },
+    {
+      "id": "U-BREADS", "name": "빵 (모델 · 템플릿)", "kind": "direct",
+      "files": ["bakerydemo/breads/models.py", "bakerydemo/templates/breads/**"],
+      "features": ["F-BREADS-*", "F-HOME-*", "F-SEARCH-*", "F-API-*", "F-DATA-*"],
+      "via": "홈의 추천 구역 · 검색 · API · 초기 데이터가 빵 모델을 쓴다"
+    },
+    {
+      "id": "U-PAGINATION", "name": "쪽 나누기 조각", "kind": "shared",
+      "files": ["bakerydemo/templates/includes/pagination.html"],
+      "features": ["F-BREADS-*"],
+      "via": "빵 목록이 포함한다"
+    },
+    {
+      "id": "U-BLOG", "name": "블로그 (모델 · 템플릿)", "kind": "direct",
+      "files": ["bakerydemo/blog/models.py", "bakerydemo/templates/blog/**"],
+      "features": ["F-BLOG-*", "F-HOME-*", "F-SEARCH-*", "F-API-*", "F-DATA-*"],
+      "via": "홈 · 검색 · API · 초기 데이터가 블로그 모델을 쓴다"
+    },
+    {
+      "id": "U-LOCATIONS", "name": "지점 (모델 · 선택지 · 템플릿)", "kind": "direct",
+      "files": ["bakerydemo/locations/models.py", "bakerydemo/locations/choices.py", "bakerydemo/templates/locations/**"],
+      "features": ["F-LOCATIONS-*", "F-HOME-*", "F-SEARCH-*", "F-API-*", "F-DATA-*"],
+      "via": "홈 · 검색 · API · 초기 데이터가 지점 모델을 쓴다"
+    },
+    {
+      "id": "U-GALLERY", "name": "갤러리 (템플릿 · 태그)", "kind": "direct",
+      "files": ["bakerydemo/templates/base/gallery_page.html", "bakerydemo/base/templatetags/gallery_tags.py", "bakerydemo/templates/tags/gallery.html"],
+      "features": ["F-GALLERY-*"],
+      "via": ""
+    },
+    {
+      "id": "U-FORM", "name": "문의 폼 (템플릿)", "kind": "direct",
+      "files": ["bakerydemo/templates/base/form_page.html", "bakerydemo/templates/base/form_page_landing.html"],
+      "features": ["F-FORM-*"],
+      "via": ""
+    },
+    {
+      "id": "U-SEARCH", "name": "검색 (뷰 · 템플릿)", "kind": "direct",
+      "files": ["bakerydemo/search/**", "bakerydemo/templates/search/**"],
+      "features": ["F-SEARCH-*"],
+      "via": ""
+    },
+    {
+      "id": "U-API", "name": "외부 연동 API", "kind": "direct",
+      "files": ["bakerydemo/api.py"],
+      "features": ["F-API-*"],
+      "via": "사이트맵은 urls.py(전역)와 Wagtail 기본 기능이 낸다"
+    },
+    {
+      "id": "U-ADMIN-HOOKS", "name": "관리 화면 훅", "kind": "unmeasured",
+      "files": ["bakerydemo/base/wagtail_hooks.py"],
+      "features": [],
+      "via": "관리 화면은 지금 테스트로 고정하지 않았다 → 바뀌면 전체 테스트를 돌리고 미측정으로 보고한다"
+    },
+    {
+      "id": "U-FRONT-ASSETS", "name": "화면 JS · CSS · 글꼴 · 그림", "kind": "direct",
+      "files": ["bakerydemo/static/**"],
+      "features": ["F-FRONT-*"],
+      "via": "FRONT 기능은 보류(브라우저 필요) → 바뀌면 자동 테스트가 못 재므로 전체 테스트를 돌리고 미측정으로 보고한다"
+    }
+  ]
+}
