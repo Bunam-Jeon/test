@@ -425,7 +425,12 @@
 
 | # | 단계 | 테스트 ID | 기능 ID | 기대 ↔ 실제(그대로 붙임) | 분류 (가/나/다) | 원인(근거: 파일:줄 · 문서) | 수정(파일 · 요지) | 재검증 결과 | 상태 |
 |---|---|---|---|---|---|---|---|---|---|
-| | | | | | | | | | |
+| 1 | 4(선행) | T-DATA-001~004 · SeedCase 8개 클래스 | F-DATA-001~004 외 SeedCase 기반 전체 | 기대: 적재 성공 ↔ 실제: `DeserializationError: Invalid model identifier: wagtailsearch.query` | 가(옛 출력 되살림) | fixture의 모델 이름이 옛 위치. `Query`가 5.0에서 `wagtail.contrib.search_promotions`로 이동(공식 문서 2-2) | fixture 6줄의 이름 치환(사용자 승인) | 오류가 다음 원인(행 2)으로 넘어감 | 해결 |
+| 2 | 4(선행) | 위와 같음 | 위와 같음 | `FieldDoesNotExist: GroupPagePermission has no field named 'permission_type'` | 가 | 4.0이 `permission_type` 문자열을 `Permission` 외래키로 바꿈(`wagtail/models/pages.py`) | fixture 6행: 문자열 → 자연키(add → add_page 등, Wagtail 자체 마이그레이션과 같은 대응) | 다음 원인으로 넘어감 | 해결 |
+| 3 | 4(선행) | 위와 같음 | 위와 같음 | `IntegrityError: NOT NULL constraint failed: wagtailcore_page.locale_id` | 가 | 새 판은 `locale` · `translation_key`가 필수. 옛 fixture에 없음 | fixture 31행에 `locale: 1` · 고정 UUID 추가 | 252개 객체 적재 성공, 92개 중 88개 통과 | 해결 |
+| 4 | 4(선행) | T-SEARCH-* `test_results_of_seed_site [N:bread]` `[E:upper-case]` · T-API-* `test_page_list_filters [N:search]` | F-SEARCH-* · F-API-* | 기대 `[Bagel, Black bread, …6건]` ↔ 실제 `[Black bread, …5건]` | 다(테스트가 옛 엔진 버그에 묶임) | 옛 환경 재현: FTS 일치를 `object_id`로만 모아 이미지 「Rye Bread」(id 39)가 같은 번호의 빵 Bagel을 불러옴. Bagel에는 bread가 없다(upgrade-log) | 사용자 승인으로 기대값에서 Bagel 제거(3곳) · `FEATURE_CHECKLIST` 2줄 동기화 | 해당 테스트 통과 | 해결(승인) |
+| 5 | 4(선행) | T-FORM-003-FUNC-002 `test_successful_submissions [N:normal]` | F-FORM-003 | `TypeError: the JSON object must be str, bytes or bytearray, not dict` | 다 | `FormSubmission.form_data`가 JSONField로 바뀌어 dict로 돌아옴. 저장 내용은 같음 | 사용자 승인으로 `json.loads` 없이 dict 비교 | 통과 | 해결(승인) |
+| 6 | 3 | (테스트 없음 — 스냅샷 비교로 발견) | F-SEARCH-005(검색어 기록) | 기대 검색어 3 · 조회수 3 ↔ 실제 0 · 0 | 가 | Wagtail 6.0이 `wagtailsearchpromotions.0004_copy_queries`를 no-op로 바꿈. 한 번에 올리면 `wagtailsearch.0008`이 옛 테이블을 지움(`.venv312/…/search_promotions/migrations/0004_copy_queries.py`) | `base/0008_copy_search_queries` 추가(`run_before`) | 복사본에서 3 · 3 보존, 92 통과 | 해결 |
 
 ### 10-3. 단계 실행 기록 (단계마다 한 장 복사해서 채운다)
 
@@ -514,6 +519,26 @@ Git diff 요약:   마이그레이션 새 파일 3개 · tools/db_snapshot.py ·
 다음 단계 제안:  리뷰 → 커밋 S3 → 단계 4(남은 실패 정리, 이미 92 통과) → 단계 5
 ```
 
+#### 단계 4 실행 기록
+
+```
+단계 4 — 기능 보존 회귀 해결         시작일: 2026-12-14   종료일: 2026-12-14
+선행 조건 확인:  [x] 단계 3 완료 · 리뷰 통과(아래 10-4) · 커밋 S3 = eeee8d6
+영향 분석:       fixture · 테스트 기대값 · 마이그레이션 → 전체 테스트
+한 일:           기능 보존 확인을 단계 3 앞으로 당겨 먼저 처리(사용자 요청). 도메인 순서 대신, 전체가 한꺼번에 막혀 있던 초기 데이터(F-DATA)를 먼저 풀어 92개를 실행 가능하게 한 뒤 남은 4곳을 처리
+                 코드(bakerydemo/**의 템플릿 · 뷰 · 모델)는 **한 줄도 고치지 않았다**. 필요한 것은 fixture와 테스트 기대값이었다
+테스트 현황:     전체 92개 통과 · 실패 0 · 미실행 0
+검사 3종:        check_ids --strict 위반 0 / check_test_standard 위반 0 / check_map 오류 0 · 경고 3(FRONT)
+완료 조건:       ① 92 통과 · 0 실패 [충족]
+                 ② tests/ 변경 0 [**승인된 예외와 함께 미충족**] baseline-b0 → 지금 tests/ 3개 파일 +6 −4. 사용자가 승인한 기대값 4곳만 바뀜(10-2 행 4 · 5). `docs/features.md` · `test-map.md` 변경 0
+                 ③ 의심 동작 S-01~05 · S-10 그대로 [충족] 해당 케이스 통과(전체 통과에 포함)
+                 ④ 세 검사 통과 [충족]
+                 ⑤ 모든 실패가 10-2에 기록 [충족] 행 1~6
+기능 보존:       통과. 옛 코드와 새 코드를 같은 DB에 붙여 응답 비교: API 12종 · 주요 화면 동일, 검색 bread의 Bagel 1건만 다름
+남은 위험:       ① 위 검사 ② 누락 · 미분류 0, 미측정 F-FRONT-001~003 · 관리 화면 ③ 의심 동작 그대로 ④ 승인 대기 없음
+다음 단계 제안:  단계 5(최종 검증)
+```
+
 ### 10-4. 리뷰 누적 기록 (단계 리뷰가 끝날 때마다 아래에 **덧붙인다**. 지우거나 고치지 않는다)
 
 ```
@@ -575,6 +600,24 @@ Git diff 요약:   마이그레이션 새 파일 3개 · tools/db_snapshot.py ·
 
 - 잔여 위험: 41개 미실행이라 회귀 안전망 미작동 · 관리자 블록 아이콘 모습(`fa-…`) · `wagtail.search.backends.database` 존속 확인 못 함 · StreamField JSON 변환 필요 여부 미확인 · 미측정 F-FRONT-001~003 · S-01~05 · S-10 코드 그대로
 - 다음 단계 진입: 허용(필수 수정 0건 남음, 완료 조건 ①~⑥ 충족)
+
+#### 단계 3 리뷰 (2026-12-14, 독립 리뷰어)
+- 비교 기준: `stage-2`(131f1a0, 문서 커밋 ac278f0) → `stage-3`(eeee8d6). 범위 안에 선행 커밋 0a8b286(`stage-4-pre`) 포함
+- 결론: **필수 수정 0건 · 참고 4건**, 단계 3 완료 조건 ①~⑥ 충족, 다음 단계 진입 허용
+- 테스트: 전체 92 / 통과 92 / 실패 0 / 미실행 0. 검사 3종 통과
+- Git diff 요약: 12개 파일 +343/−24(마이그레이션 새 파일 3 · fixture · tests 3 · db_snapshot · docs)
+- 직접 재현: 기준점 복사본을 리뷰어가 따로 `migrate` → 스냅샷 불일치 0, 검색어 3 · 조회수 3, 원본 DB 해시 불변, `makemigrations --check` 변경 없음
+- fixture: 252개 객체를 객체 단위로 비교해 허용된 3종 변경만 있음(값 변경 0). tests: 승인된 4곳만 변경
+
+| 구분 | 위치 | 문제 | 처리 |
+|---|---|---|---|
+| 참고 | `docs/FEATURE_CHECKLIST.md` 2줄 | 승인 범위(fixture · 테스트 4곳)에 문서 동기화가 명시되진 않음 | 기대값의 설계 문서를 승인된 테스트 변경과 맞춘 것으로 기록(10-2 행 4). 사용자 일괄 위임(권장안으로 승인) 범위로 봄 |
+| 참고 | 단계 4 완료 조건 ② | `tests/` 변경 0과 어긋남 | 승인된 예외로 위 단계 4 기록에 명시 |
+| 참고 | `tools/db_snapshot.py` | 데이터가 있던 테이블이 사라지면 불일치가 아니라 참고였음 | **반영함**: 기준에 행이 있던 테이블이 사라지면 불일치 |
+| 참고 | 검증 범위 | 기준 DB의 `pagerevision`이 0행이라 revision 변환은 실데이터로 검증되지 않음. 원본 DB는 아직 migrate하지 않음 | 단계 5 잔여 위험에 기록 |
+
+- 잔여 위험: 테스트는 빈 DB만 검증 · 실DB 이관은 복사본 검증 1회 · 관리 화면 미확인 · 리뷰어는 「API 12종 · 화면 동일」 비교를 재현하지 않아 추측으로 표시함(비교 스크립트는 임시 폴더, 방법은 upgrade-log에 기록)
+- 다음 단계 진입: 허용
 
 ### 10-5. 사람 확인 기록 (FRONT, 단계 5)
 

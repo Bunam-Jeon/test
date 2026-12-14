@@ -108,7 +108,10 @@ def cmd_compare(base_json, db):
             else:
                 info.append(f"[허용·이름 이동] {t} → {new}: {n}행 그대로")
         elif t not in now["tables"]:
-            info.append(f"[사라짐] 테이블 {t} (기준 {n}행) — 올린 판이 없앤 것인지 확인")
+            if n:
+                bad.append(f"[불일치·사라짐] 테이블 {t}에 기준 {n}행이 있었는데 사라졌다")
+            else:
+                info.append(f"[사라짐] 테이블 {t} (기준 0행) — 올린 판이 없앤 것인지 확인")
         elif t in FRAMEWORK_TABLES and now["tables"][t] >= n:
             info.append(f"[허용·프레임워크] {t}: 기준 {n} → 지금 {now['tables'][t]}")
         elif now["tables"][t] != n:
