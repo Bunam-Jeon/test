@@ -54,3 +54,8 @@ check_test_standard.py      → 파일 19개 검사 · 위반 0
 check_map.py                → 파일 249개(단위 105) · 단위 17 · 기능 55 · 테스트 92 · 오류 0 · 경고 3
 ```
 경고 3건은 F-FRONT-001~003(보류 · 미측정). 이 시점에 `tests/helpers/compat.py`의 `Query` 가져오기를 새 경로 우선으로 보강했다(ROADMAP S-a).
+
+## 기대값 정정 (2026-12-14, 올리기 단계 4 선행, 사용자 승인)
+특성화 기대값 4곳이 옛 판의 **내부 동작**을 그대로 담고 있었다. 옛 환경(Python 3.10 · Wagtail 2.16, 기준점 코드를 임시 폴더에 꺼내 DB 복사본으로 실행)으로 원인을 재현했다.
+- 검색 `bread`: 옛 결과에 「Bagel」이 있었으나 Bagel의 제목 · 본문에는 bread가 없다. 옛 DB 검색이 모델 종류를 구분하지 않고 `object_id`만 모아 이미지 「Rye Bread」(id 39)와 번호가 같은 빵 Bagel(id 39)을 잘못 포함했다. 기대값에서 뺐다(`test_search` 2케이스 · `test_api`의 `search` 케이스, 6 → 5건)
+- 문의 제출 저장값: `form_data`가 문자열 JSON에서 JSONField(dict)로 바뀌어 비교 방식만 바꿨다(내용 동일)

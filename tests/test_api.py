@@ -49,7 +49,7 @@ class ApiSeedTests(SeedCase):
             Case("type-location", "N", {"q": {"type": "locations.LocationPage"}}, {"total": 6}, "종류: 지점"),
             Case("slug", "B", {"q": {"slug": "wild-yeast"}}, {"total": 1, "titles": ["Tracking Wild Yeast"]},
                  "슬러그 하나"),
-            Case("search", "N", {"q": {"search": "bread"}}, {"total": 6}, "검색어"),
+            Case("search", "N", {"q": {"search": "bread"}}, {"total": 5}, "검색어(올리기 전 6 → 5: Bagel은 옛 엔진의 id 충돌 오검출, 사용자 승인)"),
             Case("limit-offset", "B", {"q": {"limit": 3, "offset": 2}},
                  {"total": 30, "titles": ["Anadama", "Anpan", "Appam"]}, "쪽 자르기: 전체 수는 그대로"),
             Case("limit-20", "B-", {"q": {"limit": 20}}, {"total": 30, "count": 20}, "한도(20)는 받는다"),

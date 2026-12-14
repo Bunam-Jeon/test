@@ -7,7 +7,9 @@ from .helpers.compat import Query
 from .helpers.features import feature
 
 URL = "/search/"
-BREAD_HITS = ["Bread Bagel", "Bread Black bread", "Blog post: Bread and Circuses",
+# 2026-12-14 올리기 단계 4: 옛 검색 엔진은 이미지 「Rye Bread」(id 39)를 같은 번호의 빵 「Bagel」(id 39)로 잘못 이어
+# "bread" 검색에 Bagel을 냈다(제목 · 본문에 bread가 없다). 새 엔진은 모델을 구분해 Bagel을 빼므로 기대값에서 뺐다(사용자 승인).
+BREAD_HITS = ["Bread Black bread", "Blog post: Bread and Circuses",
               "Blog post: The Great Icelandic Baking Show", "Blog post: The Joy of (Baking) Soda",
               "Blog post: The Greatest Thing Since Sliced Bread"]
 ICELAND_HITS = ["Location: Hof", "Location: Reykjavik", "Location: Vik", "Location: Selfoss", "Location: Höfn",

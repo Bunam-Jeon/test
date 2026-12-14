@@ -108,6 +108,31 @@
 - 새 사실: Wagtail 8.1은 StreamField를 JSON으로만 저장한다는 문서와 달리, `makemigrations`가 StreamField 변경을 목록에 올리지 않았다. 단계 3에서 실제 DB 이관으로 확인
 - 범위 밖이라 그대로 둔 것: `settings/production.py`의 `elasticsearch5` 검색 백엔드(6.0에서 제거됨)
 
+## 기능 보존 선행 작업 (단계 3 앞에서 먼저 처리, 2026-12-14)
+
+사용자 지시: 「유지할 기능」 8개(메뉴 · 블로그 · 빵 · 매장 · 검색 · 문의 · 외부 연동 API · 데이터)가 올린 뒤에도 그대로인지 먼저 확인한다. 초기 데이터가 적재되지 않아 테스트 92개 중 41개가 돌지 못했으므로 이를 풀었다.
+
+### 초기 데이터(`base/fixtures/bakerydemo.json`) 수정 — 사용자 승인(로드맵 4절 「바꾸지 않는다」 예외)
+값(제목 · 본문 · 수)은 그대로이고 새 판이 요구하는 이름 · 필드만 맞췄다. 252개 객체가 모두 적재된다.
+| 수정 | 줄 수 | 이유 |
+|---|---|---|
+| 모델 이름 `wagtailsearch.query` · `.querydailyhits` → `wagtailsearchpromotions.…` | 6 | `Query`가 5.0에서 `search_promotions`로 이동 |
+| `wagtailcore.grouppagepermission`의 `permission_type: "add"` 등 → `permission: ["add_page","wagtailcore","page"]` (edit → `change_page`, publish → `publish_page`, lock → `lock_page`) | 6행 | 4.0에서 `permission_type` 문자열이 `Permission` 외래키로 바뀜(Wagtail 자체 마이그레이션과 같은 대응) |
+| `wagtailcore.page` 31행에 `locale: 1`, `translation_key`(페이지 pk에서 계산한 고정 UUID) 추가 | 31행 | 새 판이 두 필드를 필수로 받는다(`NOT NULL constraint failed: wagtailcore_page.locale_id`) |
+
+### 테스트 기대값 수정 — 사용자 승인(CLAUDE.md 4-1 「테스트가 틀렸다고 판단되면 근거와 함께 알린다」)
+| 테스트 | 수정 | 근거 |
+|---|---|---|
+| `tests/test_search.py`의 `BREAD_HITS`(검색 2케이스) · `tests/test_api.py`의 `search` 케이스 | `Bread Bagel` 제거(결과 6 → 5) | 옛 엔진 버그. 옛 환경으로 재현: FTS 일치 항목을 모델 종류 없이 `object_id`로만 모아, 이미지 「Rye Bread」(id 39)가 같은 번호의 빵 「Bagel」(id 39)로 이어졌다(Bagel의 제목 · 본문에는 bread가 없다). 일치한 `object_id` 24 · 25 · 26 · 39는 모두 이미지, 57은 Black bread(빵), 68 · 72 · 73 · 74는 블로그 글 |
+| `tests/test_form.py`의 `test_successful_submissions` | `json.loads(form_data)` → `form_data` 직접 비교, 안 쓰게 된 `import json` 삭제 | 새 판은 `FormSubmission.form_data`를 JSONField(dict)로 돌려준다. 저장 내용은 같다 |
+그 밖의 테스트 · 기대값은 바뀌지 않았다.
+
+### 결과
+- `manage.py test tests`: **92개 통과 · 실패 0 · 미실행 0**
+- `check_ids --strict` 위반 0 · `check_test_standard` 위반 0 · `check_map` 오류 0 · 경고 3(FRONT)
+- 이 결과는 **빈 DB에 초기 데이터를 적재한 경우**다. 기존 DB(복사본)의 이관은 단계 3에서 확인한다
+- 중간 점검(복사본에 `migrate`만 먼저 실행): 오류 없이 끝남. 스냅샷 비교에서 페이지 해시 · 본문 해시 불일치 0, 건수 불일치는 권한 · 콘텐츠 타입 · 마이그레이션 이력 3개 테이블(새 판이 행을 더 만든 것)뿐이었다. 옛 검색어 테이블 2개는 `wagtailsearchpromotions` 쪽으로 옮겨졌는지 단계 3에서 확인한다
+
 ## 막힌 곳과 해결
 - 단계 1에서 풀리지 않는 막힘은 없었다. 앱이 뜨지 않는 것은 단계 2가 풀 대상이다.
 - **결정 D5(아이콘 패키지)**: 설치 · import는 성공했으므로 단계 2에서 실제 화면(템플릿 `includes/head.html`)에서 동작을 확인한 뒤에 유지 · 대체를 정한다(보고 대상).

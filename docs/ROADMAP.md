@@ -415,6 +415,8 @@
 | 2026-12-14 | 2-E | `settings/base.py`: `USE_L10N` 제거 · `dev.py`/`production.py`: `BASE_URL` → `WAGTAILADMIN_BASE_URL` · `requirements`: django-debug-toolbar `>=6,<7` | Django 5.0 `USE_L10N` 제거 · Wagtail 이름 변경(W003) · 디버그 툴바 3.8.1이 Django 6에서 `get_storage_class` ImportError(실행 확인) | 설정 → 전체 | `manage.py check` 0건 | |
 | 2026-12-14 | 2-F | `wagtail-modeladmin>=2.5,<3` 추가, `INSTALLED_APPS`·`wagtail_hooks.py`의 `wagtail.contrib.modeladmin` → `wagtail_modeladmin` | D4 | U-ADMIN-HOOKS(미측정) → 전체 | check 통과 | 관리 화면은 자동 테스트가 못 잼(단계 5 사람 확인) |
 | 2026-12-14 | 2-G (D5) | `wagtailfontawesome` 제거 → 같은 CSS · 글꼴을 `bakerydemo/static/wagtailfontawesome/`로 복사, `includes/head.html`이 그 파일을 직접 링크, `INSTALLED_APPS`·requirements에서 삭제 | 1.1.4가 8.1에서 `pkg_resources`와 `wagtail.core.hooks` 때문에 import 불가(실행 확인) | 템플릿 · 정적 파일 → 전체 | check 통과 | 화면 동일성은 단계 5 확인. 관리자 블록 아이콘(`fa-…`)은 8.1에서 다를 수 있음(미확인) |
+| 2026-12-14 | 4(선행) | `bakerydemo/base/fixtures/bakerydemo.json`: 모델 이름 6줄 · 권한 6행 · 페이지 31행에 `locale` · `translation_key` | 새 판의 모델 변경(5.0 · 4.0 · 2.11~). 사용자 승인(4절 예외) | 초기 데이터 · 전체 | 적재 성공(252개), 테스트 41개가 시작 | 값은 그대로 |
+| 2026-12-14 | 4(선행) | 테스트 기대값: 검색 3곳(`Bagel` 제거) · `test_form` 1곳(`json.loads` 제거) | 옛 엔진의 id 충돌 버그 · `form_data` 타입 변경. 사용자 승인. 근거는 upgrade-log.md | 전체 | **92 통과 · 0 실패 · 0 미실행** | 6-2 분류 「테스트가 틀림」 |
 
 ### 10-2. 실패 케이스 기록 (6-2)
 

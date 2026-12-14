@@ -1139,28 +1139,28 @@
   }
 },
 {
-  "model": "wagtailsearch.query",
+  "model": "wagtailsearchpromotions.query",
   "pk": 1,
   "fields": {
     "query_string": "chocolate"
   }
 },
 {
-  "model": "wagtailsearch.query",
+  "model": "wagtailsearchpromotions.query",
   "pk": 2,
   "fields": {
     "query_string": "london"
   }
 },
 {
-  "model": "wagtailsearch.query",
+  "model": "wagtailsearchpromotions.query",
   "pk": 3,
   "fields": {
     "query_string": "circus"
   }
 },
 {
-  "model": "wagtailsearch.querydailyhits",
+  "model": "wagtailsearchpromotions.querydailyhits",
   "pk": 1,
   "fields": {
     "query": 1,
@@ -1169,7 +1169,7 @@
   }
 },
 {
-  "model": "wagtailsearch.querydailyhits",
+  "model": "wagtailsearchpromotions.querydailyhits",
   "pk": 2,
   "fields": {
     "query": 2,
@@ -1178,7 +1178,7 @@
   }
 },
 {
-  "model": "wagtailsearch.querydailyhits",
+  "model": "wagtailsearchpromotions.querydailyhits",
   "pk": 3,
   "fields": {
     "query": 3,
@@ -1455,7 +1455,11 @@
       "Moderators"
     ],
     "page": 1,
-    "permission_type": "add"
+    "permission": [
+      "add_page",
+      "wagtailcore",
+      "page"
+    ]
   }
 },
 {
@@ -1466,7 +1470,11 @@
       "Moderators"
     ],
     "page": 1,
-    "permission_type": "edit"
+    "permission": [
+      "change_page",
+      "wagtailcore",
+      "page"
+    ]
   }
 },
 {
@@ -1477,7 +1485,11 @@
       "Moderators"
     ],
     "page": 1,
-    "permission_type": "publish"
+    "permission": [
+      "publish_page",
+      "wagtailcore",
+      "page"
+    ]
   }
 },
 {
@@ -1488,7 +1500,11 @@
       "Editors"
     ],
     "page": 1,
-    "permission_type": "add"
+    "permission": [
+      "add_page",
+      "wagtailcore",
+      "page"
+    ]
   }
 },
 {
@@ -1499,7 +1515,11 @@
       "Editors"
     ],
     "page": 1,
-    "permission_type": "edit"
+    "permission": [
+      "change_page",
+      "wagtailcore",
+      "page"
+    ]
   }
 },
 {
@@ -1510,13 +1530,19 @@
       "Moderators"
     ],
     "page": 1,
-    "permission_type": "lock"
+    "permission": [
+      "lock_page",
+      "wagtailcore",
+      "page"
+    ]
   }
 },
 {
   "model": "wagtailcore.page",
   "pk": 1,
   "fields": {
+    "locale": 1,
+    "translation_key": "2ea59206-9720-5d3e-b75e-7d780c256a7c",
     "path": "0001",
     "depth": 1,
     "numchild": 1,
@@ -1546,6 +1572,8 @@
   "model": "wagtailcore.page",
   "pk": 3,
   "fields": {
+    "locale": 1,
+    "translation_key": "56f0dbe0-22e0-5559-9c18-1e7ea772c24a",
     "path": "000100020001",
     "depth": 3,
     "numchild": 11,
@@ -1575,6 +1603,8 @@
   "model": "wagtailcore.page",
   "pk": 34,
   "fields": {
+    "locale": 1,
+    "translation_key": "09a9996b-e3be-5f63-a627-4c0c7c988366",
     "path": "0001000200010003",
     "depth": 4,
     "numchild": 0,
@@ -1604,6 +1634,8 @@
   "model": "wagtailcore.page",
   "pk": 35,
   "fields": {
+    "locale": 1,
+    "translation_key": "415026af-d098-5ead-9416-cbdc8e0a039d",
     "path": "0001000200010004",
     "depth": 4,
     "numchild": 0,
@@ -1633,6 +1665,8 @@
   "model": "wagtailcore.page",
   "pk": 36,
   "fields": {
+    "locale": 1,
+    "translation_key": "df0b1976-7932-5531-b6f9-641aa85b391f",
     "path": "0001000200010005",
     "depth": 4,
     "numchild": 0,
@@ -1662,6 +1696,8 @@
   "model": "wagtailcore.page",
   "pk": 37,
   "fields": {
+    "locale": 1,
+    "translation_key": "7a46521e-3662-5b5c-b25b-c71f28fda855",
     "path": "0001000200010006",
     "depth": 4,
     "numchild": 0,
@@ -1691,6 +1727,8 @@
   "model": "wagtailcore.page",
   "pk": 39,
   "fields": {
+    "locale": 1,
+    "translation_key": "13ac6c38-4f48-5b84-b175-25743512d062",
     "path": "0001000200010008",
     "depth": 4,
     "numchild": 0,
@@ -1720,6 +1758,8 @@
   "model": "wagtailcore.page",
   "pk": 40,
   "fields": {
+    "locale": 1,
+    "translation_key": "056824f6-34f6-5f75-ac0b-c9e4975bf25c",
     "path": "0001000200010009",
     "depth": 4,
     "numchild": 0,
@@ -1749,6 +1789,8 @@
   "model": "wagtailcore.page",
   "pk": 42,
   "fields": {
+    "locale": 1,
+    "translation_key": "9265e233-4e4f-5e34-8598-fefda98c62ed",
     "path": "000100020001000B",
     "depth": 4,
     "numchild": 0,
@@ -1778,6 +1820,8 @@
   "model": "wagtailcore.page",
   "pk": 49,
   "fields": {
+    "locale": 1,
+    "translation_key": "ac549635-d80b-5ea7-9332-4c2e1ae1177c",
     "path": "000100020001000I",
     "depth": 4,
     "numchild": 0,
@@ -1807,6 +1851,8 @@
   "model": "wagtailcore.page",
   "pk": 53,
   "fields": {
+    "locale": 1,
+    "translation_key": "94ad018d-8b65-5495-9951-d703705c78bc",
     "path": "000100020001000M",
     "depth": 4,
     "numchild": 0,
@@ -1836,6 +1882,8 @@
   "model": "wagtailcore.page",
   "pk": 57,
   "fields": {
+    "locale": 1,
+    "translation_key": "8eb6eb6a-6fc1-5356-8a91-821160afb679",
     "path": "000100020001000Q",
     "depth": 4,
     "numchild": 0,
@@ -1865,6 +1913,8 @@
   "model": "wagtailcore.page",
   "pk": 59,
   "fields": {
+    "locale": 1,
+    "translation_key": "6380aa12-1a45-5278-bfd0-1aafe58183fc",
     "path": "000100020001000S",
     "depth": 4,
     "numchild": 0,
@@ -1894,6 +1944,8 @@
   "model": "wagtailcore.page",
   "pk": 60,
   "fields": {
+    "locale": 1,
+    "translation_key": "ef6f66c0-8841-5810-b330-4f1101f86ba7",
     "path": "00010002",
     "depth": 2,
     "numchild": 6,
@@ -1923,6 +1975,8 @@
   "model": "wagtailcore.page",
   "pk": 61,
   "fields": {
+    "locale": 1,
+    "translation_key": "8e35e562-3c18-534e-8d91-aa5be4f709c8",
     "path": "000100020004",
     "depth": 3,
     "numchild": 6,
@@ -1952,6 +2006,8 @@
   "model": "wagtailcore.page",
   "pk": 62,
   "fields": {
+    "locale": 1,
+    "translation_key": "929cea44-8ca0-5f51-9532-2e1a711a2c4f",
     "path": "0001000200040001",
     "depth": 4,
     "numchild": 0,
@@ -1981,6 +2037,8 @@
   "model": "wagtailcore.page",
   "pk": 63,
   "fields": {
+    "locale": 1,
+    "translation_key": "286da1a0-7730-5dc8-9f98-bd26eca6d6ec",
     "path": "000100020003",
     "depth": 3,
     "numchild": 6,
@@ -2010,6 +2068,8 @@
   "model": "wagtailcore.page",
   "pk": 64,
   "fields": {
+    "locale": 1,
+    "translation_key": "468ce872-c0b8-59e2-b4ed-5a8e53b54ac5",
     "path": "0001000200030001",
     "depth": 4,
     "numchild": 0,
@@ -2039,6 +2099,8 @@
   "model": "wagtailcore.page",
   "pk": 65,
   "fields": {
+    "locale": 1,
+    "translation_key": "d1700930-db4d-5d37-93b1-223ec29e6ecc",
     "path": "0001000200030002",
     "depth": 4,
     "numchild": 0,
@@ -2068,6 +2130,8 @@
   "model": "wagtailcore.page",
   "pk": 66,
   "fields": {
+    "locale": 1,
+    "translation_key": "ad34e84e-1779-5fbe-af1f-642ca4a6c057",
     "path": "0001000200030003",
     "depth": 4,
     "numchild": 0,
@@ -2097,6 +2161,8 @@
   "model": "wagtailcore.page",
   "pk": 67,
   "fields": {
+    "locale": 1,
+    "translation_key": "2af4b243-a493-5b16-bd5e-79a3ff84168d",
     "path": "0001000200030004",
     "depth": 4,
     "numchild": 0,
@@ -2126,6 +2192,8 @@
   "model": "wagtailcore.page",
   "pk": 68,
   "fields": {
+    "locale": 1,
+    "translation_key": "d2c7292f-c8f5-507c-b0e4-b4bdabc8e472",
     "path": "0001000200040002",
     "depth": 4,
     "numchild": 0,
@@ -2155,6 +2223,8 @@
   "model": "wagtailcore.page",
   "pk": 69,
   "fields": {
+    "locale": 1,
+    "translation_key": "a441a821-609b-539c-aded-ee6f82284c9b",
     "path": "000100020006",
     "depth": 3,
     "numchild": 0,
@@ -2184,6 +2254,8 @@
   "model": "wagtailcore.page",
   "pk": 70,
   "fields": {
+    "locale": 1,
+    "translation_key": "4b11a16c-8d46-5133-a4e5-44d323e40417",
     "path": "000100020005",
     "depth": 3,
     "numchild": 0,
@@ -2215,6 +2287,8 @@
   "model": "wagtailcore.page",
   "pk": 72,
   "fields": {
+    "locale": 1,
+    "translation_key": "56349bd7-ee72-5951-b64f-b25327288245",
     "path": "0001000200040003",
     "depth": 4,
     "numchild": 0,
@@ -2246,6 +2320,8 @@
   "model": "wagtailcore.page",
   "pk": 73,
   "fields": {
+    "locale": 1,
+    "translation_key": "1668038b-1e67-5296-af0a-8671049846a7",
     "path": "0001000200040004",
     "depth": 4,
     "numchild": 0,
@@ -2277,6 +2353,8 @@
   "model": "wagtailcore.page",
   "pk": 74,
   "fields": {
+    "locale": 1,
+    "translation_key": "91ae1cbf-3abc-54de-b785-40b29c92804e",
     "path": "0001000200040005",
     "depth": 4,
     "numchild": 0,
@@ -2308,6 +2386,8 @@
   "model": "wagtailcore.page",
   "pk": 76,
   "fields": {
+    "locale": 1,
+    "translation_key": "2496cf5e-ac82-5699-b178-abb29afb03ba",
     "path": "000100020007",
     "depth": 3,
     "numchild": 0,
@@ -2339,6 +2419,8 @@
   "model": "wagtailcore.page",
   "pk": 77,
   "fields": {
+    "locale": 1,
+    "translation_key": "a4fc8406-0bf0-5279-bc90-e916b2cb71e2",
     "path": "0001000200040006",
     "depth": 4,
     "numchild": 0,
@@ -2370,6 +2452,8 @@
   "model": "wagtailcore.page",
   "pk": 78,
   "fields": {
+    "locale": 1,
+    "translation_key": "da9d0927-ba2b-5d87-a782-84099e6a1967",
     "path": "0001000200030005",
     "depth": 4,
     "numchild": 0,
@@ -2401,6 +2485,8 @@
   "model": "wagtailcore.page",
   "pk": 79,
   "fields": {
+    "locale": 1,
+    "translation_key": "c4d3bc52-7c93-54c0-b828-cc33b2e8897f",
     "path": "0001000200030006",
     "depth": 4,
     "numchild": 0,

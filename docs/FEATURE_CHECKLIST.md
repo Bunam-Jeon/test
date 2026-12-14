@@ -855,7 +855,7 @@ FA-STATE → 위의 어느 페이지에도 적용 (게시 취소 · 예약 · �
 
 | 구분 | 입력(데이터) | 기대 결과 | 선정 근거 |
 |---|---|---|---|
-| N | `bread` | 6건: 「Bread Bagel」 · 「Bread Black bread」 · 「Blog post: Bread and Circuses」 · 「Blog post: The Great Icelandic Baking Show」 · 「Blog post: The Joy of (Baking) Soda」 · 「Blog post: The Greatest Thing Since Sliced Bread」 `[실행]` | 세 종류 중 둘이 섞임 |
+| N | `bread` | 5건(올리기 전에는 6건: 옛 엔진 오검출 「Bread Bagel」 포함, 2026-12-14 정정): 「Bread Black bread」 · 「Blog post: Bread and Circuses」 · 「Blog post: The Great Icelandic Baking Show」 · 「Blog post: The Joy of (Baking) Soda」 · 「Blog post: The Greatest Thing Since Sliced Bread」 `[실행]` | 세 종류 중 둘이 섞임 |
 | N | `Bread` / `BREAD` | 위와 같음 `[실행]` | 대소문자 |
 | N | `iceland` | 7건: 지점 6개(Hof · Reykjavik · Vik · Selfoss · Höfn · Akranes) + 글 1개(The Great Icelandic Baking Show) `[실행]` | 지점 + 글 |
 | N | `wild` | 1건: 「Blog post: Tracking Wild Yeast」 `[실행]` | 최소 정상 |
@@ -987,7 +987,7 @@ FA-STATE → 위의 어느 페이지에도 적용 (게시 취소 · 예약 · �
 | E | `?limit=abc` | 400 「limit must be a positive integer」 `[실행]` | 숫자 아님 |
 | N | `?order=title` | 제목순(About · Akranes · Anadama …) `[실행]` | 정렬 |
 | N | `?order=-id&limit=2` | id 내림차순(Akranes · Höfn) `[실행]` | 역순 |
-| N | `?search=bread` | `total_count`=6 `[실행]` | 검색 |
+| N | `?search=bread` | `total_count`=5(올리기 전 6, 옛 엔진 오검출 Bagel 제외) `[실행]` | 검색 |
 | N | `?child_of=3` | 11개(빵) `[실행]` | 자식 필터 |
 | N | `?slug=about` | 1개 `[실행]` | 슬러그 |
 | N | `?show_in_menus=true` | 6개 `[실행]` | 메뉴 표시 필터 |

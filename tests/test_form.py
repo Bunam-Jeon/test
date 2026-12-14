@@ -1,5 +1,4 @@
 """FORM — 문의 폼 (F-FORM-001 ~ 003). 기대값은 docs/FEATURE_CHECKLIST.md 5-F의 표다."""
-import json
 
 from django.core import mail
 
@@ -136,7 +135,8 @@ class FormTreeTests(TreeCase):
             self.assertEqual(FormSubmission.objects.count(), c.expect["saved"])
             self.assertEqual(len(mail.outbox), c.expect["mails"])
             if "saved_data" in c.expect:
-                self.assertEqual(json.loads(FormSubmission.objects.get().form_data), c.expect["saved_data"])
+                # 올리기 단계 4: form_data가 문자열 JSON에서 JSONField(dict)로 바뀌어 loads 없이 비교한다(저장 내용은 같다, 사용자 승인)
+                self.assertEqual(FormSubmission.objects.get().form_data, c.expect["saved_data"])
 
         cases = [
             Case("normal", "N", {}, {"saved": 1, "mails": 1, "saved_data": GOOD}, "대표값: 저장 +1 · 메일 +1"),
