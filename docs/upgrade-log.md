@@ -103,7 +103,7 @@
 
 ### 결과
 - `manage.py check`: 「System check identified no issues」
-- `manage.py test tests`: Ran 51 · errors 14 → 통과 45 · 실패 6 · 미실행 41. 원인은 하나: `load_initial_data`의 fixture가 옛 라벨 `wagtailsearch.query`를 써서 `DeserializationError`(`Query`가 `wagtailsearchpromotions`로 이동). 단계 3~4에서 다룬다
+- `manage.py test tests`: Ran 51 · errors 14 → 통과 45 · 실패 6 · 미실행 41. 원인은 둘이다. (A) `load_initial_data`의 fixture가 옛 라벨 `wagtailsearch.query`를 써서 `DeserializationError`(`Query`가 `wagtailsearchpromotions`로 이동): SeedCase 클래스 8개가 시작 못 함(미실행 41) + DataLoadTests 5개 실패. (B) `FormTreeTests.test_successful_submissions`(F-FORM-003): `FormSubmission.form_data`가 dict로 돌아와 `TypeError`. 단계 3~4에서 다룬다(테스트는 고치지 않는다)
 - `makemigrations --check --dry-run`(파일은 만들지 않음): base 0007(formfield choices · default_value, formpage from/to_address), blog 0004(blogpagetag.tag)를 새로 요구. 단계 3의 입력
 - 새 사실: Wagtail 8.1은 StreamField를 JSON으로만 저장한다는 문서와 달리, `makemigrations`가 StreamField 변경을 목록에 올리지 않았다. 단계 3에서 실제 DB 이관으로 확인
 - 범위 밖이라 그대로 둔 것: `settings/production.py`의 `elasticsearch5` 검색 백엔드(6.0에서 제거됨)

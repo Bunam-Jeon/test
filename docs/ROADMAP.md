@@ -467,12 +467,16 @@ Git diff 요약:   (기준 baseline-b0) requirements/base.txt 2줄 + docs(upgrad
 영향 분석:       impact.py --base stage-1 → 설정 · 마이그레이션 · 의존성 · 초기 데이터 적재 명령 포함 = 전체 테스트
 한 일:           2-A 이름 변경 · 2-B 마이그레이션 경로 · 2-C 패널 · 2-D Query · 2-E 설정 · 2-F modeladmin 대체 · 2-G 아이콘 패키지 대체(D5)
 테스트 현황:     전체 92개 중 통과 45 · 실패 6 · 미실행 41 (manage.py test tests: "Ran 51 … errors=14". 14건 = 클래스 setUpClass 오류 8 + 테스트 본문 오류 6. setUpClass가 실패한 클래스의 41개는 시작하지 못해 미실행. 통과 45 = 51 − 6)
-실패 목록:       원인 하나: load_initial_data의 fixture가 옛 모델 라벨 wagtailsearch.query를 씀 → DeserializationError "Invalid model identifier: wagtailsearch.query" (Query가 wagtailsearchpromotions로 이동). SeedCase를 쓰는 클래스 8개가 setUpClass에서, DATA 6개 테스트가 본문에서 실패
+실패 목록:       원인 2개(리뷰어가 정정). 기능 ID별로 아래에 정리.
+                 A) load_initial_data의 fixture가 옛 모델 라벨 wagtailsearch.query를 씀 → DeserializationError "Invalid model identifier: wagtailsearch.query" (Query가 wagtailsearchpromotions로 이동)
+                    · SeedCase 기반 클래스 8개(Home · Breads · Blog · Locations · Gallery · Form · Search · Api SeedTests)가 setUpClass에서 실패 → 그 클래스의 41개 테스트 미실행. 이 클래스들이 다루는 기능: F-HOME · F-BREADS · F-BLOG · F-LOCATIONS · F-GALLERY · F-FORM(시드 필요분) · F-SEARCH · F-API 전체
+                    · DataLoadTests 5개(F-DATA-001~004 계열)가 본문에서 실패
+                 B) FormTreeTests.test_successful_submissions(F-FORM-003, tests/test_form.py:139): TypeError "the JSON object must be str, bytes or bytearray, not dict" — FormSubmission.form_data가 이제 dict로 돌아옴(ROADMAP 5절이 예고한 폼 제출 JSON 저장 변경). fixture 문제가 아님. 테스트는 고치지 않고 단계 4에서 6-2 분류로 다룸
 검사 3종:        check_ids --strict: 위반 0 / check_test_standard: 위반 0 / check_map: 오류 0 · 경고 3(FRONT) · 미분류 0
 Git diff 요약:   (기준 stage-1) bakerydemo/**/*.py · settings · requirements · head.html · static/wagtailfontawesome(신규) · docs. tests/ docs/features.md docs/test-map.md docs/FEATURE_CHECKLIST.md 변경 0
 완료 조건:       ① manage.py check 문제 0건 [충족] "System check identified no issues"
                  ② 테스트가 오류 없이 시작 [충족] import · 마이그레이션 오류 0. 테스트 DB 생성됨
-                 ③ 남은 실패 기능 ID별 기록 [충족] 위 실패 목록(원인 1개, 영향: SeedCase 기반 전체 + F-DATA)
+                 ③ 남은 실패 기능 ID별 기록 [충족] 위 실패 목록(원인 A·B, 기능 ID별 정리) — 리뷰 지적으로 정정
                  ④ 테스트 · 명세 변경 0 [충족] git diff stage-1 -- tests/ docs/features.md docs/test-map.md docs/FEATURE_CHECKLIST.md 비어 있음
                  ⑤ 마이그레이션은 경로 치환 외 변경 0 [충족] 치환을 되돌려 원본과 대조해 8개 모두 동일
                  ⑥ 미분류 0 [충족] check_map 오류 0 · 미분류 0
@@ -523,6 +527,27 @@ Git diff 요약:   (기준 stage-1) bakerydemo/**/*.py · settings · requiremen
 
 - 잔여 위험: 92개 전부 미실행이라 회귀 안전망이 아직 작동하지 않음 · Django 6 / Wagtail 8.1에서의 템플릿 · 마이그레이션 · StreamField JSON 동작 미확인 · 고정한 의심 동작 S-01~05 · S-10은 코드가 그대로라 유지(테스트 통과는 단계 4에서 확인) · 승인 대기 결정 D5(아이콘 패키지) · 누락 · 미분류 0, 미측정 F-FRONT-001~003
 - 다음 단계 진입: 허용(필수 수정 0건 남음, 완료 조건 ①②③④⑤ 충족. ③은 코드 단위 인벤토리라 약함 — 위 참고)
+
+#### 단계 2 리뷰 (2026-12-14, 독립 리뷰어)
+- 비교 기준: `stage-1`(723e1cb) → `stage-2`(131f1a0)
+- 결론: 필수 수정 1건 · 참고 5건 → 필수 수정은 문서 정정으로 처리함, 다음 단계 진입 **허용**
+- 테스트: 전체 92 / 통과 45 / 실패 6 / 미실행 41 (`Ran 51` · `errors=14`에서 유도. 14건 = setUpClass 8 + 본문 6)
+- Git diff 요약: 33개 파일(앱 코드 19 · head.html · 새 정적 파일 7 · requirements 2줄 · docs). `tests/` · 명세 · 배포 파일 변경 0
+- 변경 사유: 3~6에서 이름이 바뀌거나 제거된 API를 따라가 앱이 뜨게 함
+- 기능 보존: 41개 미실행이라 DOMAIN 대부분 「확인 못 함」. DATA는 실패(fixture 라벨). FORM-003 실패(원인 B). FRONT 확인 못 함
+- 범위 준수: 마이그레이션 8개는 치환 적용 후 원본과 바이트 동일 확인. 테스트 값에 맞춘 코드 없음. 아이콘 폴더는 패키지 파일과 바이트 동일
+
+| 구분 | 위치 | 문제 | 처리 |
+|---|---|---|---|
+| 필수 | 10-3 「실패 목록」 · 완료 조건 ③ · upgrade-log | 원인을 하나로 적었고 FORM-003 실패(원인 B: `form_data`가 dict)를 DATA로 잘못 셌으며, 기능 ID별 목록이 없었다 | 두 기록을 원인 A · B와 기능 ID별로 고침 |
+| 참고 | `tests/test_form.py:139` | 원인 B는 새 판의 동작이 맞는지 판단이 필요 | 테스트를 고치지 않고 단계 4에서 6-2 분류로 다루며 필요하면 사용자에게 보고 |
+| 참고 | fixture의 `wagtailsearch.query` | fixture는 변경 금지 대상이라 `load_initial_data` 쪽에서 풀지 사용자 결정이 필요할 수 있음 | 단계 3 계획에 명시 |
+| 참고 | `dev.py` · `production.py` | `BASE_URL` 이름 변경이 4절 목록에 없음. settings 범위 안 | 다음 갱신 때 4절에 반영 |
+| 참고 | `production.py` | `elasticsearch5` 백엔드가 6.0에서 제거됨 | 범위 밖. 단계 5 이후 결정 |
+| 참고 | `upgrade-log.md` | `pip list` 전체 목록 미첨부 | 단계 5 종료 기록 때 전체 첨부 |
+
+- 잔여 위험: 41개 미실행이라 회귀 안전망 미작동 · 관리자 블록 아이콘 모습(`fa-…`) · `wagtail.search.backends.database` 존속 확인 못 함 · StreamField JSON 변환 필요 여부 미확인 · 미측정 F-FRONT-001~003 · S-01~05 · S-10 코드 그대로
+- 다음 단계 진입: 허용(필수 수정 0건 남음, 완료 조건 ①~⑥ 충족)
 
 ### 10-5. 사람 확인 기록 (FRONT, 단계 5)
 
