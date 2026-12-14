@@ -2,21 +2,82 @@
 
 - 목적: 목표 판으로 올리며 바꾼 것 · 막힌 곳 · 해결을 남긴다
 - 작성일: 2026-12-14
-- 상태: 뼈대 — 올리기를 시작하지 않았다 (`upgrade-deps` 스킬이 채운다)
+- 상태: 진행 중 — 단계 1(새 환경과 의존성) 기록 끝. 단계 2 이후는 `docs/ROADMAP.md`의 단계 순서를 따른다
 
 ## 목표 판
 | 구성 | 올리기 전 | 목표 |
 |---|---|---|
 | Python | 3.10.22 | 3.12 |
-| Django | 4.0.10 | 6 |
+| Django | 4.0.10 | 6 (결정 D6: 6.0) |
 | Wagtail | 2.16.3 | 8.1 |
+
+새 가상환경: `.venv312`(저장소 안, git 무시 `.venv*/`). 기존 `.venv`는 그대로 둔다(옛 사이트 대조용). 단계 1부터 올리기 작업의 모든 명령은 `.venv312\Scripts\python.exe`로 돌린다.
+설치 도구: 셋업 키트의 uv 래퍼(`py -3.13 ..\setup\kituv.py`)를 썼다. 키트 설정이 패키지 날짜 상한 `exclude_newer 2026-12-05`, 키트 안의 Python 3.12.16을 쓰게 한다(키트 파일은 읽기만 했다).
 
 ## 변경 기록
 | 일시 | 바꾼 것(패키지 · 파일) | 이유 | 영향받은 테스트 | 결과 |
 |---|---|---|---|---|
+| 2026-12-14 | 새 환경 `.venv312` 생성(Python 3.12.16) | 목표 Python | 없음 | 성공 |
+| 2026-12-14 | `requirements/base.txt`: `Django>=4.0,<4.1` → `Django>=6.0,<6.1`, `wagtail>=2.16,<2.17` → `wagtail>=8.1,<8.2` (나머지 3줄은 그대로) | 목표 판(결정 D6) | 전체(전역: 의존성) | 설치 성공 · 충돌 0. 앱은 아직 뜨지 않음(아래) |
+
+## 단계 1 결과 — 설치와 깨질 곳 지도
+
+### 설치
+- 명령: `py -3.13 ..\setup\kituv.py pip install -p .venv312 -r requirements\base.txt` → 성공, 한 번에 해결(의존성 충돌 없음). `pip check`: 「All installed packages are compatible」.
+- 요구 사항의 나머지 3줄(`django-dotenv==1.4.1` · `wagtailfontawesome>=1.1.3,<1.2` · `django-debug-toolbar>=3.2,<4`)은 **고치지 않았는데도** 새 판들과 함께 설치됐다. 설치가 된다는 것과 Django 6 · Wagtail 8.1에서 동작한다는 것은 다르다(디버그 툴바 · 아이콘 패키지의 실행 호환은 단계 2에서 확인).
+- Wagtail 8.1이 끌어온 새 의존성: `modelsearch 1.3.2`(검색 계층이 별도 패키지로 분리된 것으로 보임 — **공식 문서를 읽을 때 못 봤던 변화**, 단계 2에서 `wagtail.search` 사용처 확인) · `django-tasks` · `django-ninja` · `laces` · `django-permissionedforms` · `pydantic` · `pillow-heif` · `filetype` · `defusedxml` · `swapper` 등.
+
+### 올린 뒤 설치된 판 (`pip list`, Python 3.12.16)
+| 패키지 | 올리기 전 | 올린 뒤 |
+|---|---|---|
+| Django | 4.0.10 | **6.0.11** |
+| wagtail | 2.16.3 | **8.1** |
+| django-modelcluster | 5.3 | 6.5.1 |
+| django-taggit | 2.1.0 | 6.1.0 |
+| django-treebeard | 4.7.1 | 5.3.1 |
+| djangorestframework | 3.15.1 | 3.18.3 |
+| pillow | 9.5.0 | 13.0.0 |
+| willow | 1.4.1 | 1.12.0 |
+| django-filter | 21.1 | 26.2 |
+| draftjs-exporter | 2.1.7 | 7.3.1 |
+| django-debug-toolbar | 3.8.1 | 3.8.1 (그대로) |
+| wagtailfontawesome | 1.1.4 | 1.1.4 (그대로) |
+| django-dotenv | 1.4.1 | 1.4.1 (그대로) |
+| beautifulsoup4 / soupsieve | 4.9.3 / 2.10 | 4.15.0 / 4.1.4 |
+| 새로 생긴 것 | — | modelsearch 1.3.2 · django-tasks 0.12.0 · django-ninja 1.8.0 · laces 0.1.2 · django-permissionedforms 0.1 · django-stubs-ext 6.1.2 · pydantic 2.14.4 · pydantic-core 2.50.5 · pillow-heif 1.9.0 · filetype 1.2.0 · defusedxml 0.7.1 · swapper 1.5.0 · annotated-types 0.8.0 · typing-inspection 0.4.5 |
+| 없어진 것 | `pytz` `six` `html5lib` `webencodings` `l18n` `tablib` `xlrd` `xlwt` `xlsxwriter` `setuptools` | (새 환경에 없음) |
+
+나머지(`anyascii` 0.3.3 · `asgiref` 3.13.0 · `certifi` · `charset-normalizer` · `et-xmlfile` · `idna` · `openpyxl` 3.1.5 · `requests` · `sqlparse` 0.6.1 · `telepath` 0.3.1 · `typing-extensions` · `tzdata` · `urllib3`)는 같거나 소폭 갱신.
+
+### 실패 인벤토리 (코드는 한 줄도 고치지 않은 상태)
+**`manage.py check`와 `manage.py test tests`는 모두 앱 레지스트리 시작 단계에서 멈춘다**: `ModuleNotFoundError: No module named 'wagtail.contrib.modeladmin'`. 그래서 92개 테스트는 **통과 0 · 실패 0 · 미실행 92**다(단일 원인이 모든 테스트를 막는다). 막는 원인을 따로 찾으려고 `INSTALLED_APPS`와 앱 코드의 import를 하나씩 시도한 결과:
+
+| # | 걸리는 곳 | 새 환경의 실제 결과 | 영향받는 코드 단위 | 영향받는 기능 |
+|---|---|---|---|---|
+| 1 | `INSTALLED_APPS`의 `wagtail.contrib.modeladmin` | `ModuleNotFoundError` | U-ADMIN-HOOKS · settings(전역) | 전체(앱이 뜨지 않음) |
+| 2 | `INSTALLED_APPS`의 `'wagtail.core'` | `ModuleNotFoundError: wagtail.core` (**공식 문서에 없던 답: 문자열을 바꿔야 한다**) | settings(전역) | 전체 |
+| 3 | `wagtail.core.{blocks,fields,models,urls}` import — 9개 파일 13줄 | `ModuleNotFoundError` | U-BLOCKS · U-BASE-MODELS · U-BLOG · U-BREADS · U-LOCATIONS · U-SEARCH · U-LAYOUT(navigation_tags) · urls · management | 전체 |
+| 4 | `wagtail.admin.edit_handlers` import(4개 모델 파일) | `ModuleNotFoundError` | U-BASE-MODELS · U-BLOG · U-BREADS · U-LOCATIONS | 전체 |
+| 5 | `wagtail.snippets.edit_handlers`(`blog/models.py`) | `ModuleNotFoundError` | U-BLOG | 블로그 · 전체 |
+| 6 | `wagtail.contrib.modeladmin.options`(`base/wagtail_hooks.py`) | `ModuleNotFoundError` | U-ADMIN-HOOKS | 관리 화면(테스트 없음) |
+| 7 | 마이그레이션 8개 파일의 `wagtail.core.blocks`/`fields` import | (파일 확인) 8개 파일에 있음 | `**/migrations/**`(전역) | 전체(테스트 DB를 만들 수 없음) |
+| 8 | 위 import들이 풀린 뒤에야 드러나는 것(설정 오류 · 렌더 · 마이그레이션) | **아직 모른다** | — | — |
+
+설정이 로드돼야만 보이는 `wagtail.images.edit_handlers` · `Query` 위치 · 디버그 툴바 · 아이콘 패키지의 실제 동작은 단계 2에서 확인한다.
+
+### 로드맵 부록 A의 「문서에 없음」 항목에 대한 실제 답
+| 항목 | 실제 결과 |
+|---|---|
+| `INSTALLED_APPS`의 `'wagtail.core'` | 모듈이 없다 → `'wagtail'`로 바꿔야 한다(단계 2) |
+| `wagtail.contrib.simple_translation` | import 성공(그대로 있다) |
+| `wagtailfontawesome` | 설치 · import 성공. 템플릿에서의 동작은 단계 2에서 확인 |
+| django-debug-toolbar 3.8.1 | 설치 성공(메타데이터상 호환). Django 6에서의 실행은 단계 2에서 확인 |
+| taggit · modelcluster · Pillow 등 최소 판 | 충돌 없이 최신(6.1.0 · 6.5.1 · 13.0.0)이 설치됨 |
+| 새로 알게 된 것 | `modelsearch`가 새 의존성으로 들어옴(검색 분리 가능성). `wagtail.search`는 import됨 |
 
 ## 막힌 곳과 해결
-(막힌 증상 → 원인 → 해결, 또는 풀지 못해 사용자에게 넘긴 것)
+- 단계 1에서 풀리지 않는 막힘은 없었다. 앱이 뜨지 않는 것은 단계 2가 풀 대상이다.
+- **결정 D5(아이콘 패키지)**: 설치 · import는 성공했으므로 단계 2에서 실제 화면(템플릿 `includes/head.html`)에서 동작을 확인한 뒤에 유지 · 대체를 정한다(보고 대상).
 
 ## 올린 뒤 설치된 판
-(`pip list` 출력을 붙인다)
+위 「올린 뒤 설치된 판」 표와 단계 1 결과 절의 `pip list`(2026-12-14, `.venv312`)가 최신이다. 단계 종료 때마다 이 절을 갱신한다.
