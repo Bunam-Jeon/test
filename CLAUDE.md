@@ -8,19 +8,19 @@
 |---|---|
 | OS / 셸 | Windows 11 Pro. 기본 셸은 PowerShell이고 Bash(Git Bash)도 쓸 수 있다. 경로는 `C:\...` 형식이다 |
 | CPU / 메모리 | 논리 코어 20개 / 약 48GB |
-| 가상환경 | `bakerydemo\.venv` (git 무시). 실행은 `.venv\Scripts\python.exe`를 쓴다 |
-| 현재 Python | 3.10.22 |
+| 가상환경 | 올린 뒤(현재): `bakerydemo\.venv312`(Python 3.12, git 무시). 실행은 **`.venv312\Scripts\python.exe`**를 쓴다. 옛 환경 `.venv`(Python 3.10 · Wagtail 2.16)는 옛 사이트 대조용으로만 남겨 두며 현재 코드는 거기서 돌지 않는다 |
+| 현재 Python | 3.12.16 (Django 6.0.11 · Wagtail 8.1). 올리기 전은 3.10.22 |
 | DB | SQLite 파일 `bakerydemodb` (git 무시). 초기 데이터는 `load_initial_data` 관리 명령과 `base/fixtures/bakerydemo.json`이 만든다 |
 | 설정 | `bakerydemo/settings/` (`base` · `dev` · `production`). `local.py`는 git 무시 |
 | 셋업 키트 | 저장소 바깥 `..\setup\` (`lock-2022.txt`, `check_setup.py` 등). 저장소 파일이 아니므로 수정하지 않는다 |
 | 기준점 | git 태그 `legacy-start` (2022-04-11 원본 그대로) |
 | 작업 폴더 | 저장소 루트 `bakerydemo\`. 이 밖의 파일은 읽기만 하고 수정하지 않는다 |
 
-- 서버 실행: `.venv\Scripts\python.exe manage.py runserver`
+- 서버 실행: `.venv312\Scripts\python.exe manage.py runserver`
 - 마이그레이션: `manage.py migrate`. 데이터 적재: `manage.py load_initial_data`
-- 테스트 실행기는 Django 기본 실행기다(설치할 것이 없고 올린 뒤에도 같다): `.venv\Scripts\python.exe manage.py test tests` (도메인 하나만: `... manage.py test tests.test_blog`). 표준은 `docs/TEST_STANDARD.md`.
-- 하네스 검사: `.venv\Scripts\python.exe tools\check_ids.py --strict` · `tools\check_test_standard.py` · `tools\check_map.py` (전체 회귀 전에 셋 다 통과).
-- 변경 영향 선별: `.venv\Scripts\python.exe tools\impact.py [--base <태그|커밋>] [--run]` (4-4).
+- 테스트 실행기는 Django 기본 실행기다(설치할 것이 없고 올린 뒤에도 같다): `.venv312\Scripts\python.exe manage.py test tests` (도메인 하나만: `... manage.py test tests.test_blog`). 표준은 `docs/TEST_STANDARD.md`.
+- 하네스 검사: `.venv312\Scripts\python.exe tools\check_ids.py --strict` · `tools\check_test_standard.py` · `tools\check_map.py` (전체 회귀 전에 셋 다 통과).
+- 변경 영향 선별: `.venv312\Scripts\python.exe tools\impact.py [--base <태그|커밋>] [--run]` (4-4).
 
 ## 1. 현황 · 문제 · 목표
 

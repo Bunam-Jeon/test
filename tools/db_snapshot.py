@@ -15,7 +15,7 @@
   - 기준에 있던 테이블은 행 수가 같아야 한다. 올린 판이 새로 만든 테이블은 「참고」로만 알린다
   - 기준에 있던 테이블이 사라지면 「사라짐」으로 알린다(올린 판이 일부러 없앤 것인지 사람이 판단)
   - 올린 판이 **일부러** 바꾸는 것은 아래 상수로 정한다(근거는 docs/upgrade-log.md)
-    · FRAMEWORK_TABLES: 새 앱 · 모델이 행을 더 만든다(권한 · 콘텐츠 타입 · 마이그레이션 이력). 행 수가 줄지만 않으면 「참고」
+    · FRAMEWORK_TABLES: 새 앱 · 모델이 행을 더 만든다(권한 · 콘텐츠 타입 · 마이그레이션 이력). 이미지 축소본 캐시도 렌더 때 늘어난다. 행 수가 줄지만 않으면 「참고」
     · RENAMED_TABLES: Wagtail이 모델을 다른 앱으로 옮겼다(검색어). 새 이름의 행 수가 기준과 같아야 한다
   - pages · bodies 해시가 다르면 불일치다
 끝 코드: 0 같음, 1 불일치, 2 사용 오류
@@ -30,7 +30,8 @@ if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", line_buffering=True)
 
 PROJECT_PREFIXES = ("base_", "blog_", "breads_", "locations_")
-FRAMEWORK_TABLES = {"auth_permission", "django_content_type", "django_migrations"}
+# wagtailimages_rendition은 화면을 렌더할 때 이미지 축소본을 필요할 때 만들어 두는 캐시라 늘어날 수 있다
+FRAMEWORK_TABLES = {"auth_permission", "django_content_type", "django_migrations", "wagtailimages_rendition"}
 RENAMED_TABLES = {
     "wagtailsearch_query": "wagtailsearchpromotions_query",
     "wagtailsearch_querydailyhits": "wagtailsearchpromotions_querydailyhits",

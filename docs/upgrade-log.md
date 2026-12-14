@@ -2,7 +2,7 @@
 
 - 목적: 목표 판으로 올리며 바꾼 것 · 막힌 곳 · 해결을 남긴다
 - 작성일: 2026-12-14
-- 상태: 진행 중 — 단계 1(새 환경과 의존성) · 단계 2(코드 호환 이관) · 단계 3(DB 이관) 기록 끝. 단계 4 이후는 `docs/ROADMAP.md`의 단계 순서를 따른다
+- 상태: 올리기 완료(단계 1~5 기록 끝). 최종 검증 결과는 아래 「단계 5 결과」. 남은 위험은 그 절 끝에 있다
 
 ## 목표 판
 | 구성 | 올리기 전 | 목표 |
@@ -174,5 +174,96 @@ Wagtail 6.0이 `wagtailsearchpromotions.0004_copy_queries`를 **아무 일도 �
 - 단계 1에서 풀리지 않는 막힘은 없었다. 앱이 뜨지 않는 것은 단계 2가 풀 대상이다.
 - **결정 D5(아이콘 패키지)**: 설치 · import는 성공했으므로 단계 2에서 실제 화면(템플릿 `includes/head.html`)에서 동작을 확인한 뒤에 유지 · 대체를 정한다(보고 대상).
 
-## 올린 뒤 설치된 판
-위 「올린 뒤 설치된 판」 표와 단계 1 결과 절의 `pip list`(2026-12-14, `.venv312`)가 최신이다. 단계 종료 때마다 이 절을 갱신한다.
+## 단계 4 결과
+코드(`bakerydemo/**`의 템플릿 · 뷰 · 모델)는 고치지 않고 초기 데이터 파일과 테스트 기대값 4곳만 고쳐 92개가 통과했다(위 「기능 보존 선행 작업」, `docs/ROADMAP.md` 10-2).
+
+## 단계 5 결과 — 최종 검증 (2026-12-14)
+
+### 원본 DB 이관
+기준점 복사본(`data/bakerydemodb.baseline`)과 원본 `bakerydemodb`의 해시가 같음을 확인한 뒤 원본에 `migrate`를 적용했다(63개 적용, 오류 없음, 이미 복사본에서 같은 이관을 검증). 이관 후 스냅샷 비교 **불일치 0**, 페이지 31 · 이미지 37 · 검색어 3(값까지 같음), `makemigrations --check` 변경 없음. 기준점 복사본은 그대로 남아 있어 되돌릴 수 있다. 이관 직후 확인용 요청으로 생긴 검색어 1건(`bread`)은 만든 사람이 지웠다. 화면을 열면 이미지 축소본 캐시(`wagtailimages_rendition`, 15 → 50행)가 늘어나므로 비교 도구가 이 테이블의 증가를 허용한다.
+
+### 처음부터 설치해서 재현
+`requirements/base.txt`만으로 새 가상환경(Python 3.12)을 새로 만들어 설치했다. Django 6.0.11 · Wagtail 8.1이 깔렸고 `manage.py check` 문제 0건, `manage.py test tests` 92개 통과였다. 작업 환경 `.venv312`에는 요구 사항에서 뺀 `wagtailfontawesome`이 남아 있어 제거했다(요구 사항과 설치 목록 일치).
+
+### 문제 해결 대조 (ROADMAP 3-1 · 3-2)
+| # | 문제 | 상태 | 근거 |
+|---|---|---|---|
+| P1 | `wagtail.core.*` import | **해결** | 앱 코드 · 설정 · 마이그레이션에 `wagtail.core` 0건. 92개 통과 |
+| P2 | 옛 Panel · `edit_handlers` | **해결** | `FieldPanel`로 20곳 대체, 나머지는 8.1에도 있는 클래스 |
+| P3 | 마이그레이션의 옛 import | **해결** | 8개 파일, 경로 치환만(승인), 빈 DB와 기존 DB 모두 `migrate` 성공 |
+| P4 | StreamField 저장 방식 | **해결** | 본문 해시 28개 일치, 6개 모델 본문 열 `json_valid` 100%, 화면 · API 동일 |
+| P5 | `modeladmin` | **해결(코드) · 확인 못 함(화면)** | `wagtail-modeladmin`으로 대체, `check` 통과. 관리 화면 동작은 자동 테스트로 잴 수 없음(사용자가 서버를 띄워 눈으로 본 것은 10-5) |
+| P6 | `Query` 위치와 검색어 기록 | **해결** | import 이동 + `base/0008`으로 검색어 3 · 조회수 3 보존(Wagtail 6.0이 복사를 no-op로 바꾼 것을 발견) |
+| P7 | 옛 설정 · 아이콘 | **해결** | `USE_L10N` 삭제, `WAGTAILADMIN_BASE_URL`, 디버그 툴바 6.3.0, 아이콘은 같은 CSS · 글꼴을 직접 링크(`wagtailfontawesome`은 8.1에서 불러올 수 없어 제거) |
+| P8 | 묶인 의존성 | **해결** | Python 3.12 · Django 6.0.11 · Wagtail 8.1, `pip check` 통과, 충돌 0 |
+| P9 | 취약점 · 지원 끝난 JS | **취약점: 해결 가능성 높음(미측정) · JS: 해결 안 함(범위 밖, D8)** | 판은 최신으로 올렸으나 취약점 수를 다시 세지 않았다(추측). jQuery 1.12.4 · bootstrap.js 3.3.7은 그대로 |
+| P10 | 운영 설정 | **해결 안 함(범위 밖, D9) — 보고** | `settings/production.py`의 `elasticsearch5` 백엔드는 6.0에서 제거됐으나 건드리지 않았다. `requirements/production.txt`도 그대로 |
+
+### 완료 조건 (CLAUDE.md 1절)
+| 조건 | 상태 | 근거 |
+|---|---|---|
+| Wagtail 8.1 · Django 6 · Python 3.12 | 충족 | `.venv312`: Python 3.12.16 · Django 6.0.11 · Wagtail 8.1, `pip check` 통과 |
+| 유저가 쓰는 기능이 그대로 | 충족(자동 확인 범위) · 추측(화면 모양) | 92개 통과. 같은 DB에 옛 코드와 새 코드를 붙여 응답 비교: 화면 · API 동일(예외 1건은 아래). 화면 모양은 사용자가 눈으로 확인(10-5) |
+| 외부 연동 API 응답과 DB 데이터가 그대로 | 충족 | API 12종 바이트 단위 동일 · 스냅샷 불일치 0 · 페이지 31 · 이미지 37 |
+| 기준점과 올린 결과가 커밋 | 충족(커밋 후 `git log` · `git status`로 확인) | 태그 `baseline-b0` · `stage-1`~`stage-5`, 푸시 후 원격과 일치 |
+
+### 옛 사이트와 달라진 것 (알려 둠)
+1. **검색 `bread`**: 옛 사이트는 「Bagel」을 결과에 냈으나 Bagel에는 bread가 없다. 옛 엔진의 id 충돌 버그였고 새 판은 5건을 낸다(승인된 기대값 수정).
+2. **마크업**: 블록 div에 `w-block-…` 클래스가 추가, 이메일 입력의 `maxlength="320"`, 텍스트 영역의 `aria-describedby`, 이미지 파일명의 무작위 접미사. 모양과 동작에 영향 없음(추측: 브라우저로 모든 화면을 비교하지는 않았다).
+3. **관리자 블록 아이콘**: 블록 정의의 `icon='fa-…'`는 옛 아이콘 패키지의 글꼴 이름이다. Wagtail 8.1 관리 화면은 SVG 아이콘 이름을 쓰므로 편집 화면의 블록 아이콘이 다르게 보일 수 있다(자동 테스트 없음, 사용자 확인 결과는 10-5).
+
+### 남은 위험 · 모르는 것
+- 테스트는 빈 DB만 검증한다. 기존 DB 이관은 이 한 번의 복사본 · 원본 검증이 전부다. 기준 DB에는 페이지 수정 이력(`wagtailcore_pagerevision`)이 0행이라 Wagtail의 revision 변환은 실데이터로 검증되지 않았다.
+- F-FRONT-001~003(메뉴 ☰ · 아이콘 · 레이아웃)은 자동 테스트가 없다. 화면은 jQuery 1.12.4 · bootstrap.js 3.3.7 그대로이며 코드는 바꾸지 않았다.
+- 관리 화면(U-ADMIN-HOOKS)과 취약점 수는 측정하지 않았다.
+- 운영 환경(`production.py` 검색 백엔드 · Docker · `requirements/production.txt`)은 범위 밖이라 옛 설정 그대로다. 운영에 올리기 전에 따로 점검해야 한다.
+- 설치는 키트의 `exclude_newer 2026-12-05` 기준이다. 이후 판은 확인하지 않았다.
+
+## 올린 뒤 설치된 판 (`pip list`, `.venv312`, Python 3.12.16, 2026-12-14)
+```
+Package                  Version
+------------------------ ----------
+annotated-types          0.8.0
+anyascii                 0.3.3
+asgiref                  3.13.0
+beautifulsoup4           4.15.0
+certifi                  2026.11.20
+charset-normalizer       3.5.3
+defusedxml               0.7.1
+django                   6.0.11
+django-debug-toolbar     6.3.0
+django-dotenv            1.4.1
+django-filter            26.2
+django-modelcluster      6.5.1
+django-ninja             1.8.0
+django-permissionedforms 0.1
+django-stubs-ext         6.1.2
+django-taggit            6.1.0
+django-tasks             0.12.0
+django-treebeard         5.3.1
+djangorestframework      3.18.3
+draftjs-exporter         7.3.1
+et-xmlfile               2.0.0
+filetype                 1.2.0
+idna                     3.21
+laces                    0.1.2
+modelsearch              1.3.2
+openpyxl                 3.1.5
+pillow                   13.0.0
+pillow-heif              1.9.0
+pydantic                 2.14.4
+pydantic-core            2.50.5
+requests                 2.34.2
+soupsieve                4.1.4
+sqlparse                 0.6.1
+swapper                  1.5.0
+telepath                 0.3.1
+typing-extensions        4.16.0
+typing-inspection        0.4.5
+tzdata                   2026.6
+urllib3                  2.8.0
+wagtail                  8.1
+wagtail-modeladmin       2.5.0
+willow                   1.12.0
+```
+`pip check`: All installed packages are compatible.
