@@ -470,7 +470,28 @@ Git diff 요약:   (기준 baseline-b0) requirements/base.txt 2줄 + docs(upgrad
 - 다음 단계 진입: [허용 / 보류] — 사유 ______   (필수 수정 0건 + 완료 조건 충족일 때만 허용)
 ```
 
-(리뷰 기록은 아직 없음)
+#### 단계 1 리뷰 (2026-12-14, 독립 리뷰어)
+- 비교 기준: `baseline-b0`(5373676) → `stage-1`(723e1cb)
+- 결론: 필수 수정 1건 · 참고 6건 → 필수 수정은 처리함(아래), 다음 단계 진입 **허용**
+- 테스트: 전체 92 / 통과 0 / 실패 0 / 미실행 92 (앱 시작 단계 `ModuleNotFoundError: wagtail.contrib.modeladmin`. 0/0/92는 도구가 직접 낸 수가 아니라 시작 실패에서 유도한 값이며 사실과 일치)
+- Git diff 요약: 3개 파일 +95/−10(`requirements/base.txt` 2줄 · `docs/ROADMAP.md` · `docs/upgrade-log.md`). `tests/` · `bakerydemo/` 변경 0
+- 변경 사유: 목표 판 설치 가능 여부 확인과 깨질 곳 인벤토리(단계 1)
+- 기능 보존: 코드 변경 0. DOMAIN별 테스트는 미실행이라 「확인 못 함」. FRONT는 「확인 못 함」
+- 범위 준수: `tests/` · 마이그레이션 변경 0 확인. `legacy-start` 원래 값 대조와 `..\setup` 무변경은 리뷰어가 확인 못 함(추측)
+- 검사: `check_ids --strict` 위반 0 · `check_test_standard` 위반 0 · `check_map` 오류 0 / 경고 3(FRONT, 미측정)
+
+| 구분 | 위치 | 문제 | 처리 |
+|---|---|---|---|
+| 필수 | `.claude/skills/review-stage/SKILL.md:18` | 단계 1 범위 밖의 파일이 커밋 없이 수정되어 있어 작업 트리가 깨끗하지 않았다 | 스킬 안내 1줄(6-1과 짝)이라 의도된 변경. 별도 커밋 `bb26150`으로 올려 작업 트리를 깨끗하게 함(`git status` 0줄) |
+| 참고 | `wagtail.images.edit_handlers` | 8.1에도 파일은 있으나 `ImageChooserPanel` 등 심볼 존재는 미확인 | 단계 2 첫 작업으로 심볼별 확인 |
+| 참고 | `search/views.py:6` 등 | `Query`는 8.1에서 `wagtail.contrib.search_promotions.models`에만 있음. `wagtail.search.backends.database` 존속은 미확인 | 단계 2 이관 목록에 포함, `modelsearch` 관계도 확인 |
+| 참고 | `upgrade-log.md` | `pip list` 전체 목록 없음(요약 표만) | 단계 2 종료 기록 때 전체를 붙임 |
+| 참고 | 10-3 단계 1 | 0/0/92는 유도값 | 유도값임을 이 기록에 명시 |
+| 참고 | `manage.py check -W default` 출력 | 앱이 뜨지 않아 기록할 출력이 없음 | 단계 2에서 import 정리 후 수집 |
+| 참고 | 단계 2 준비 | `'wagtail.core'`→`'wagtail'`, `wagtail-modeladmin`(D4) 추가는 requirements 변경 포함 | 단계 2 계획에 반영(변경 범위에 requirements 포함) |
+
+- 잔여 위험: 92개 전부 미실행이라 회귀 안전망이 아직 작동하지 않음 · Django 6 / Wagtail 8.1에서의 템플릿 · 마이그레이션 · StreamField JSON 동작 미확인 · 고정한 의심 동작 S-01~05 · S-10은 코드가 그대로라 유지(테스트 통과는 단계 4에서 확인) · 승인 대기 결정 D5(아이콘 패키지) · 누락 · 미분류 0, 미측정 F-FRONT-001~003
+- 다음 단계 진입: 허용(필수 수정 0건 남음, 완료 조건 ①②③④⑤ 충족. ③은 코드 단위 인벤토리라 약함 — 위 참고)
 
 ### 10-5. 사람 확인 기록 (FRONT, 단계 5)
 
