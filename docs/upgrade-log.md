@@ -180,7 +180,7 @@ Wagtail 6.0이 `wagtailsearchpromotions.0004_copy_queries`를 **아무 일도 �
 ## 단계 5 결과 — 최종 검증 (2026-12-14)
 
 ### 원본 DB 이관
-기준점 복사본(`data/bakerydemodb.baseline`)과 원본 `bakerydemodb`의 해시가 같음을 확인한 뒤 원본에 `migrate`를 적용했다(63개 적용, 오류 없음, 이미 복사본에서 같은 이관을 검증). 이관 후 스냅샷 비교 **불일치 0**, 페이지 31 · 이미지 37 · 검색어 3(값까지 같음), `makemigrations --check` 변경 없음. 기준점 복사본은 그대로 남아 있어 되돌릴 수 있다. 이관 직후 확인용 요청으로 생긴 검색어 1건(`bread`)은 만든 사람이 지웠다. 화면을 열면 이미지 축소본 캐시(`wagtailimages_rendition`, 15 → 50행)가 늘어나므로 비교 도구가 이 테이블의 증가를 허용한다.
+기준점 복사본(`data/bakerydemodb.baseline`)과 원본 `bakerydemodb`의 해시가 같음을 확인한 뒤 원본에 `migrate`를 적용했다(63개 적용, 오류 없음, 이미 복사본에서 같은 이관을 검증). 이관 **직후** 스냅샷 비교 **불일치 0**, 페이지 31 · 이미지 37 · 검색어 3(값까지 같음), `makemigrations --check` 변경 없음. (이 값은 이관 시점의 것이다. 이후 사용자가 이 DB로 서버를 띄워 쓰면서 문의 제출 1건과 검색어 `bolani` 1건이 새로 생겨 지금 같은 비교를 하면 건수 불일치 3건이 나온다. 페이지 · 이미지 · 본문 해시는 계속 일치한다. 기준과 같은 상태가 필요하면 `data/bakerydemodb.baseline`을 복사해 다시 이관한다.) 기준점 복사본은 그대로 남아 있어 되돌릴 수 있다. 이관 직후 확인용 요청으로 생긴 검색어 1건(`bread`)은 만든 사람이 지웠다. 화면을 열면 이미지 축소본 캐시(`wagtailimages_rendition`, 15 → 50행)가 늘어나므로 비교 도구가 이 테이블의 증가를 허용한다.
 
 ### 처음부터 설치해서 재현
 `requirements/base.txt`만으로 새 가상환경(Python 3.12)을 새로 만들어 설치했다. Django 6.0.11 · Wagtail 8.1이 깔렸고 `manage.py check` 문제 0건, `manage.py test tests` 92개 통과였다. 작업 환경 `.venv312`에는 요구 사항에서 뺀 `wagtailfontawesome`이 남아 있어 제거했다(요구 사항과 설치 목록 일치).
@@ -205,7 +205,7 @@ Wagtail 6.0이 `wagtailsearchpromotions.0004_copy_queries`를 **아무 일도 �
 | Wagtail 8.1 · Django 6 · Python 3.12 | 충족 | `.venv312`: Python 3.12.16 · Django 6.0.11 · Wagtail 8.1, `pip check` 통과 |
 | 유저가 쓰는 기능이 그대로 | 충족(자동 확인 범위) · 추측(화면 모양) | 92개 통과. 같은 DB에 옛 코드와 새 코드를 붙여 응답 비교: 화면 · API 동일(예외 1건은 아래). 화면 모양은 사용자가 눈으로 확인(10-5) |
 | 외부 연동 API 응답과 DB 데이터가 그대로 | 충족 | API 12종 바이트 단위 동일 · 스냅샷 불일치 0 · 페이지 31 · 이미지 37 |
-| 기준점과 올린 결과가 커밋 | 충족(커밋 후 `git log` · `git status`로 확인) | 태그 `baseline-b0` · `stage-1`~`stage-5`, 푸시 후 원격과 일치 |
+| 기준점과 올린 결과가 커밋 | 충족(로컬 `git log` · `git status` 확인). 원격 일치는 push 후 확인 | 태그 `baseline-b0` · `stage-1`~`stage-5` |
 
 ### 옛 사이트와 달라진 것 (알려 둠)
 1. **검색 `bread`**: 옛 사이트는 「Bagel」을 결과에 냈으나 Bagel에는 bread가 없다. 옛 엔진의 id 충돌 버그였고 새 판은 5건을 낸다(승인된 기대값 수정).
@@ -216,7 +216,8 @@ Wagtail 6.0이 `wagtailsearchpromotions.0004_copy_queries`를 **아무 일도 �
 - 테스트는 빈 DB만 검증한다. 기존 DB 이관은 이 한 번의 복사본 · 원본 검증이 전부다. 기준 DB에는 페이지 수정 이력(`wagtailcore_pagerevision`)이 0행이라 Wagtail의 revision 변환은 실데이터로 검증되지 않았다.
 - F-FRONT-001~003(메뉴 ☰ · 아이콘 · 레이아웃)은 자동 테스트가 없다. 화면은 jQuery 1.12.4 · bootstrap.js 3.3.7 그대로이며 코드는 바꾸지 않았다.
 - 관리 화면(U-ADMIN-HOOKS)과 취약점 수는 측정하지 않았다.
-- 운영 환경(`production.py` 검색 백엔드 · Docker · `requirements/production.txt`)은 범위 밖이라 옛 설정 그대로다. 운영에 올리기 전에 따로 점검해야 한다.
+- 운영 환경은 범위 밖이라 옛 설정 그대로이고 **지금은 깨져 있을 가능성이 높다**(추측, 실행하지 않았다): `Dockerfile`의 `FROM python:3.9-slim`은 Django 6 · Wagtail 8.1을 설치할 수 없고, `requirements/production.txt`는 `base.txt`를 포함하면서 `boto3` · `psycopg2` · `whitenoise` · `django-storages` · `dj-database-url`을 오래된 판으로 고정한다. `settings/production.py`의 `elasticsearch5` 백엔드는 6.0에서 제거됐다. 운영에 올리기 전에 따로 점검해야 한다.
+- `base/0008_copy_search_queries`는 명시 pk로 넣으므로 PostgreSQL에서는 시퀀스 보정이 필요하다. 이미 Wagtail 5/6을 거쳐 `wagtailsearch.0008`이 적용된 DB에는 맞지 않을 수 있다(추측). 이 저장소의 DB처럼 2.x에서 한 번에 올리는 경우에만 쓴다.
 - 설치는 키트의 `exclude_newer 2026-12-05` 기준이다. 이후 판은 확인하지 않았다.
 
 ## 올린 뒤 설치된 판 (`pip list`, `.venv312`, Python 3.12.16, 2026-12-14)
